@@ -69,7 +69,7 @@ footer{border-top:3px solid var(--purple);margin-top:40px;padding:20px 0;font-si
 <footer><p>&copy; 2026 Conrad / Old i, LLC. Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a>. Data through __ASOFM__.</p>
 <p>The underlying land use and building permit records are public records from the City of Portland.  The public sources are believed to be reliable, but are provided without warranty.  Note, that corrections are welcomed. The compiled, cleaned and classified data series, integrated with correlated info like public subsidies, along with the visualizations are the proprietary work of Conrad / Old i, LLC.</p>
 <p>Figures and charts may be quoted or reproduced, unchanged and for non-commercial purposes, with acknowledgement: “Source: envisionpdxtrends.com / Old i, LLC” and we hope this work is helpful.  Commercial use, adaptations, or republishing the data series in bulk requires written permission.</p>
-<p><strong>Cite as:</strong> Conrad / Old i, LLC. (2026). <em>Envision Portland Trends: This century's housing creation in Portland, Oregon, 2000 to 2026</em>. https://envisionpdxtrends.com</p></footer>
+<p><strong>Cite as:</strong> Johnson, N. A., et al. (2026). <em>Envision Portland Trends: This century's housing creation in Portland, Oregon, 2000 to 2026</em>. Conrad / Old i, LLC. https://envisionpdxtrends.com</p></footer>
 </main>
 <script>
 const R=__ROWS__;
