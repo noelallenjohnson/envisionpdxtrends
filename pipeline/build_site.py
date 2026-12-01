@@ -217,8 +217,8 @@ document.querySelectorAll('.tbtn[data-t]').forEach(b=>b.addEventListener('click'
   const sub=(a,b)=>D.p.filter(p=>p[8]>=a&&p[8]<=b&&p[6]==2).reduce((s,p)=>s+p[5],0);
   const h1=comp(2000,2009),d1=P.p2010-P.p2000,d2=P.p2020-P.p2010,d3=P.p2025-P.p2020;
   $('chk').textContent=f(h1);$('stock').textContent=(P.hu2010/P.p2010).toFixed(2);
-  const row=(lab,a,b,d)=>{const n=b-a+1,h=comp(a,b),s=sub(a,b);return [lab,d/n,h/n,(h-s)/n,s/n,d>0?(h/d).toFixed(2):'residents fell']};
-  table('ctx',['Period','New residents per year','New homes per year','of which market rate','of which subsidized','New homes per new resident'],[row('2000 to 2010',2000,2009,d1),row('2010 to 2020',2010,2019,d2),row('2020 to 2025',2020,2024,d3)])})();
+  const row=(lab,a,b,d)=>{const n=b-a+1,h=comp(a,b),s=sub(a,b);return [lab,d/n,h/n,pct((h-s)/h),pct(s/h),d>0?(h/d).toFixed(2):'city shrinking']};
+  table('ctx',['Period','New residents per year','New homes per year','Market rate share','Subsidized share','New homes per new resident'],[row('2000 to 2010',2000,2009,d1),row('2010 to 2020',2010,2019,d2),row('2020 to 2025',2020,2024,d3)])})();
 // ---- threshold-dependent
 function render(){
   $('thrv').textContent=T;const rows=agg(),iss=(basis=='iss')?rows:(()=>{const b=basis;basis='iss';const r=agg();basis=b;return r})();
