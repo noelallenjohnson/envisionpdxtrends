@@ -59,7 +59,8 @@ footer{border-top:3px solid var(--purple);margin-top:56px;padding:22px 0;font-si
 <h1><span class="theme">Visualization Theme 1: Funding</span>How a city funds housing creation</h1>
 <p class="lede">Housing production is a flow; thus, ratios and rates are the measures.</p>
 <div class="tw" id="ctx"></div>
-<p class="note">Homes are net new homes in completed projects, counted in the year the project was finished. Population: U.S. Census (2000, 2010, 2020) and the Portland State University estimate for 2025. Households: Census 2000 and 2010, and a 2026 private estimate (Esri). A check on the count: the Census reports 28,201 more housing units in Portland in 2010 than in 2000; whereas this dataset finds <span id="chk"></span> net new homes completed over the same years. The reason for the discrepancy is unknown; but affirms the scale and directionality implied by this data, which is through <span class="asof"></span>. A figure above 1.0 in the last column means more homes were completed than households were added; it does not measure price, vacancy, or need that existed before 2000.</p></div>
+<p class="note">How to read this: Portland had <span id="stock"></span> homes for each resident in 2010 (U.S. Census). When the last column is above that figure, homes were added faster than residents; below it, slower. The ratio compares homes with the residents who arrived; it does not measure price, vacancy, or those who could not afford to come or to stay.</p>
+<p class="note">New homes are net new homes in completed projects, counted in the year the project was finished and averaged over the years of each period. New residents are the change in population between U.S. Census counts (2000, 2010, 2020) and the Portland State University estimate for 2025, averaged per year. A check on the count: the Census reports 28,201 more housing units in Portland in 2010 than in 2000; whereas this dataset finds <span id="chk"></span> net new homes completed over the same years. The reason for the discrepancy is unknown; but affirms the scale and directionality implied by this data, which is through <span class="asof"></span>.</p></div>
 
 <section id="sources"><h2 class="sub2">Funding new homes</h2>
 <p>New homes are funded by different sources of money; project size is a helpful proxy.</p>
@@ -213,9 +214,10 @@ function table(id,head,rows){$(id).innerHTML='<table><thead><tr>'+head.map(h=>`<
 document.querySelectorAll('.tbtn[data-t]').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.t);t.hidden=!t.hidden;b.textContent=t.hidden?'Show table':'Hide table'}));
 // ---- context tiles (independent of threshold)
 (function(){const comp=(a,b)=>D.p.filter(p=>p[8]>=a&&p[8]<=b).reduce((s,p)=>s+p[5],0);const P=D.pop;
-  const h1=comp(2000,2009),h2=comp(2010,2019),h3=comp(2020,2025),h4=comp(2010,2026);const d1=P.p2010-P.p2000,d2=P.p2020-P.p2010,d3=P.p2025-P.p2020;
-  $('chk').textContent=f(h1);
-  table('ctx',['Period','Net new homes completed','Change in population','Homes per 100 added residents','Change in households','Homes per added household'],[['2000 to 2010',h1,d1,Math.round(h1/d1*100),P.h2010-P.h2000,(h1/(P.h2010-P.h2000)).toFixed(2)],['2010 to 2020',h2,d2,Math.round(h2/d2*100),'',''],['2020 to 2025',h3,d3,'population fell','',''],['2010 to 2026',h4,'','',P.h2026-P.h2010,(h4/(P.h2026-P.h2010)).toFixed(2)]])})();
+  const h1=comp(2000,2009),h2=comp(2010,2019),h3=comp(2020,2024);const d1=P.p2010-P.p2000,d2=P.p2020-P.p2010,d3=P.p2025-P.p2020;
+  $('chk').textContent=f(h1);$('stock').textContent=(P.hu2010/P.p2010).toFixed(2);
+  const row=(lab,h,d,n)=>[lab,d/n,h/n,d>0?(h/d).toFixed(2):'residents fell'];
+  table('ctx',['Period','New residents per year','New homes per year','New homes per new resident'],[row('2000 to 2010',h1,d1,10),row('2010 to 2020',h2,d2,10),row('2020 to 2025',h3,d3,5)])})();
 // ---- threshold-dependent
 function render(){
   $('thrv').textContent=T;const rows=agg(),iss=(basis=='iss')?rows:(()=>{const b=basis;basis='iss';const r=agg();basis=b;return r})();
