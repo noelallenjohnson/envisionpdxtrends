@@ -60,7 +60,7 @@ footer{border-top:3px solid var(--purple);margin-top:56px;padding:22px 0;font-si
 <p class="lede">Housing production is a flow; thus, ratios and rates are the measures.</p>
 <div class="tw" id="ctx"></div>
 <p class="note">How to read this: Portland had <span id="stock"></span> homes for each resident in 2010 (U.S. Census). When the last column is above that figure, homes were added faster than residents; below it, slower. The ratio compares homes with the residents who arrived; it does not measure price, vacancy, or those who could not afford to come or to stay.</p>
-<p class="note">New homes are net new homes in completed projects, counted in the year the project was finished and averaged over the years of each period. New residents are the change in population between U.S. Census counts (2000, 2010, 2020) and the Portland State University estimate for 2025, averaged per year. A check on the count: the Census reports 28,201 more housing units in Portland in 2010 than in 2000; whereas this dataset finds <span id="chk"></span> net new homes completed over the same years. The reason for the discrepancy is unknown; but affirms the scale and directionality implied by this data, which is through <span class="asof"></span>.</p></div>
+<p class="note">New homes are net new homes in completed projects, counted in the year the project was finished and averaged over the years of each period. Subsidized means state, local bond or tax-credit money, or university housing; all other homes are market rate. New residents are the change in population between U.S. Census counts (2000, 2010, 2020) and the Portland State University estimate for 2025, averaged per year. A check on the count: the Census reports 28,201 more housing units in Portland in 2010 than in 2000; whereas this dataset finds <span id="chk"></span> net new homes completed over the same years. The reason for the discrepancy is unknown; but affirms the scale and directionality implied by this data, which is through <span class="asof"></span>.</p></div>
 
 <section id="sources"><h2 class="sub2">Funding new homes</h2>
 <p>New homes are funded by different sources of money; project size is a helpful proxy.</p>
@@ -214,10 +214,11 @@ function table(id,head,rows){$(id).innerHTML='<table><thead><tr>'+head.map(h=>`<
 document.querySelectorAll('.tbtn[data-t]').forEach(b=>b.addEventListener('click',()=>{const t=$(b.dataset.t);t.hidden=!t.hidden;b.textContent=t.hidden?'Show table':'Hide table'}));
 // ---- context tiles (independent of threshold)
 (function(){const comp=(a,b)=>D.p.filter(p=>p[8]>=a&&p[8]<=b).reduce((s,p)=>s+p[5],0);const P=D.pop;
-  const h1=comp(2000,2009),h2=comp(2010,2019),h3=comp(2020,2024);const d1=P.p2010-P.p2000,d2=P.p2020-P.p2010,d3=P.p2025-P.p2020;
+  const sub=(a,b)=>D.p.filter(p=>p[8]>=a&&p[8]<=b&&p[6]==2).reduce((s,p)=>s+p[5],0);
+  const h1=comp(2000,2009),d1=P.p2010-P.p2000,d2=P.p2020-P.p2010,d3=P.p2025-P.p2020;
   $('chk').textContent=f(h1);$('stock').textContent=(P.hu2010/P.p2010).toFixed(2);
-  const row=(lab,h,d,n)=>[lab,d/n,h/n,d>0?(h/d).toFixed(2):'residents fell'];
-  table('ctx',['Period','New residents per year','New homes per year','New homes per new resident'],[row('2000 to 2010',h1,d1,10),row('2010 to 2020',h2,d2,10),row('2020 to 2025',h3,d3,5)])})();
+  const row=(lab,a,b,d)=>{const n=b-a+1,h=comp(a,b),s=sub(a,b);return [lab,d/n,h/n,(h-s)/n,s/n,d>0?(h/d).toFixed(2):'residents fell']};
+  table('ctx',['Period','New residents per year','New homes per year','of which market rate','of which subsidized','New homes per new resident'],[row('2000 to 2010',2000,2009,d1),row('2010 to 2020',2010,2019,d2),row('2020 to 2025',2020,2024,d3)])})();
 // ---- threshold-dependent
 function render(){
   $('thrv').textContent=T;const rows=agg(),iss=(basis=='iss')?rows:(()=>{const b=basis;basis='iss';const r=agg();basis=b;return r})();
