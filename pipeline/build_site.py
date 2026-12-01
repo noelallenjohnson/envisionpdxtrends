@@ -153,9 +153,10 @@ footer{border-top:3px solid var(--purple);margin-top:56px;padding:22px 0;font-si
 
 <section id="about"><h2>About this housing data visualization project</h2>
 <p>Envision Portland Trends began in the summer of 2020 as a project to visualize the city's own housing data, built as applied learning in housing production, city governance and statistics / computer science realms. The effort was funded by Old i, LLC via federal COVID PPP stimulus to create socially helpful learning for Williams College students that also can enable better civic decision making. It is not a study. It is a mirror: the City of Portland's own land use and building permit records, organized so that anyone can see the patterns for themselves. Where the site interprets a pattern, it says so and cites its source.</p></section>
-<footer><p>&copy; 2026 Conrad / Old i, LLC. All rights reserved. Data through <span id="asofm">November 2026</span>.</p>
+<footer><p>&copy; 2026 Conrad / Old i, LLC. Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="license noopener">CC BY-NC-ND 4.0</a>. Data through <span id="asofm">November 2026</span>.</p>
 <p>The underlying land use and building permit records are public records from the City of Portland.  The public sources are believed to be reliable, but are provided without warranty.  Note, that corrections are welcomed. The compiled, cleaned and classified data series, integrated with correlated info like public subsidies, along with the visualizations are the proprietary work of Conrad / Old i, LLC.</p>
-<p>Please quote or reproduce figures and charts with acknowledgement: “Source: envisionpdxtrends.com / Old i, LLC” and we hope this work is helpful.  Republishing the data series in bulk or using it commercially requires written permission.</p></footer>
+<p>Figures and charts may be quoted or reproduced, unchanged and for non-commercial purposes, with acknowledgement: “Source: envisionpdxtrends.com / Old i, LLC” and we hope this work is helpful.  Commercial use, adaptations, or republishing the data series in bulk requires written permission.</p>
+<p><strong>Cite as:</strong> Conrad / Old i, LLC. (2026). <em>Envision Portland Trends: This century's housing creation in Portland, Oregon, 2000 to 2026</em>. https://envisionpdxtrends.com</p></footer>
 </main>
 <script>
 const D=__DATA__;
