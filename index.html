@@ -53,7 +53,10 @@ footer{border-top:3px solid var(--purple);margin-top:56px;padding:22px 0;font-si
 <p class="welcome">This work began in the summer of 2020 as a project to visualize the city's own data, structured as applied learning in housing production, city governance and statistics / computer science realms. The effort was funded by Old i, LLC by use of the federal COVID PPP stimulus to create meaningful work and learning for Williams College students... that also can enable better civic decision making.  Visualization data is a mirror on the City of Portland's housing approach, systems and structures; how do we look?</p>
 <h1><span class="theme">Visualization Theme 1: Funding</span>How a city funds housing creation</h1>
 <p class="lede">Housing production is a flow; thus, ratios and rates are the measures.</p>
-<div class="tw" id="ctx"></div>
+<figure><figcaption>New homes and new residents per year, and the market rate share of new homes</figcaption><div class="sub">New homes are counted in the year completed. New residents are the average yearly change between population counts. *2026 is a partial year.</div>
+<div class="ctrl"><button class="tbtn" data-t="ctx">Show table</button></div>
+<div class="legend"><span><i style="background:var(--purple)"></i>New homes per year</span><span><i style="background:#8A8A8A"></i>New residents per year (dashed)</span><span><i style="background:var(--ink)"></i>Market rate share of new homes</span></div>
+<div class="chart" id="c0"></div><div class="tw" id="ctx" hidden></div></figure>
 <p class="note">How to read this: Portland had <span id="stock"></span> homes for each resident in 2010 (U.S. Census). When the last column is above that figure, homes were added faster than residents; below it, slower. The ratio compares homes with the residents who arrived; it does not measure price, vacancy, or those who could not afford to come or to stay.</p>
 <p class="note">New homes are net new homes in completed projects, counted in the year the project was finished and averaged over the years of each period. Subsidized means state, local bond or tax-credit money, or university housing; all other homes are market rate. New residents are the change in population between U.S. Census counts (2000, 2010, 2020) and the Portland State University estimate for 2025, averaged per year. A check on the count: the Census reports 28,201 more housing units in Portland in 2010 than in 2000; whereas this dataset finds <span id="chk"></span> net new homes completed over the same years. The reason for the discrepancy is unknown; but affirms the scale and directionality implied by this data, which is through <span class="asof"></span>.</p></div>
 
@@ -213,7 +216,35 @@ document.querySelectorAll('.tbtn[data-t]').forEach(b=>b.addEventListener('click'
   const h1=comp(2000,2009),d1=P.p2010-P.p2000,d2=P.p2020-P.p2010,d3=P.p2025-P.p2020;
   $('chk').textContent=f(h1);$('stock').textContent=(P.hu2010/P.p2010).toFixed(2);
   const row=(lab,a,b,d)=>{const n=b-a+1,h=comp(a,b),s=sub(a,b);return [lab,d/n,h/n,pct((h-s)/h),pct(s/h),d>0?(h/d).toFixed(2):'city shrinking']};
-  table('ctx',['Period','New residents per year','New homes per year','Market rate share','Subsidized share','New homes per new resident'],[row('2000 to 2010',2000,2009,d1),row('2010 to 2020',2010,2019,d2),row('2020 to 2025',2020,2024,d3)])})();
+  table('ctx',['Period','New residents per year','New homes per year','Market rate share','Subsidized share','New homes per new resident'],[row('2000 to 2010',2000,2009,d1),row('2010 to 2020',2010,2019,d2),row('2020 to 2025',2020,2024,d3)])
+  ;// chart: yearly counts (top panel) and market rate share (bottom panel) on one shared year axis
+  (function(){const el=$('c0'),W=1040,m={l:58,r:210},iw=W-m.l-m.r,n=YEARS.length,bw=iw/n,x=i=>m.l+i*bw+bw/2,xOf=yr=>{const i=YEARS.indexOf(yr);return i<0?null:m.l+i*bw};
+    const hy=YEARS.map(y=>comp(y,y)),sy=YEARS.map(y=>sub(y,y)),sh=hy.map((h,i)=>h>0?(h-sy[i])/h:null);
+    const res=YEARS.map(y=>y<2010?d1/10:y<2020?d2/10:y<2025?d3/5:null);
+    const t1=24,h1p=250,t2=t1+h1p+44,h2p=130,H=t2+h2p+34;
+    const lo=-4000,hi=Math.max(8000,Math.ceil(Math.max(...hy)/2000)*2000),ya=v=>t1+h1p-((v-lo)/(hi-lo))*h1p,yb=v=>t2+h2p-v*h2p;
+    const cH=css('--purple'),cR='#8A8A8A',cS=css('--ink');
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="New homes completed and new residents per year, and the market rate share of new homes, 2000 to 2026">`;
+    s+=bands(xOf,bw,{t:t1},h1p,W)+BANDS.map(b=>`<rect x="${xOf(b.a)}" y="${t2}" width="${xOf(b.b)+bw-xOf(b.a)}" height="${h2p}" fill="var(--band)"/>`).join('');
+    for(let v=lo;v<=hi;v+=2000)s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${ya(v)}" y2="${ya(v)}"${v==0?' style="stroke:var(--ink2)"':''}/><text class="ax" x="${m.l-8}" y="${ya(v)+4}" text-anchor="end">${f(v)}</text>`;
+    [0,.5,1].forEach(v=>s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${yb(v)}" y2="${yb(v)}"/><text class="ax" x="${m.l-8}" y="${yb(v)+4}" text-anchor="end">${pct(v)}</text>`);
+    s+=`<text class="lab" x="${m.l}" y="${t1-10}">Number per year</text><text class="lab" x="${m.l}" y="${t2-10}">Share of new homes</text>`;
+    YEARS.forEach((yr,i)=>{if(i%2==0)s+=`<text class="ax" x="${x(i)}" y="${H-12}" text-anchor="middle">${yr}${yr==2026?'*':''}</text>`});
+    const path=(v,yf,a,b)=>{let d='',pen=false;for(let i=a;i<=b;i++){if(v[i]==null){pen=false;continue}d+=(pen?'L':'M')+x(i)+' '+yf(v[i]);pen=true}return d};
+    let rd='';[[0,9],[10,19],[20,24]].forEach(([a,b])=>{rd+=`M${m.l+a*bw} ${ya(res[a])}H${m.l+(b+1)*bw}`});
+    s+=`<path d="${rd}" fill="none" stroke="${cR}" stroke-width="2.5" stroke-dasharray="7 4"/>`;
+    s+=`<path d="${path(hy,ya,0,n-2)}" fill="none" stroke="${cH}" stroke-width="2.5" stroke-linejoin="round"/><path d="${path(hy,ya,n-2,n-1)}" fill="none" stroke="${cH}" stroke-width="2.5" stroke-dasharray="3 4"/><circle cx="${x(n-1)}" cy="${ya(hy[n-1])}" r="4.5" fill="#fff" stroke="${cH}" stroke-width="2"/>`;
+    s+=`<path d="${path(sh,yb,0,n-2)}" fill="none" stroke="${cS}" stroke-width="2.5" stroke-linejoin="round"/><path d="${path(sh,yb,n-2,n-1)}" fill="none" stroke="${cS}" stroke-width="2.5" stroke-dasharray="3 4"/><circle cx="${x(n-1)}" cy="${yb(sh[n-1])}" r="4.5" fill="#fff" stroke="${cS}" stroke-width="2"/>`;
+    const lx=W-m.r+12;
+    s+=`<text class="lab" x="${lx}" y="${ya(hy[n-1])-2}">New homes</text><text class="ax" x="${lx}" y="${ya(hy[n-1])+13}">${f(hy[n-1])} so far in 2026</text>`;
+    s+=`<text class="lab" x="${lx}" y="${ya(res[24])-2}">New residents</text><text class="ax" x="${lx}" y="${ya(res[24])+13}">${f(res[24])} a year, 2020 to 2025</text>`;
+    s+=`<text class="lab" x="${lx}" y="${yb(sh[n-1])-2}">Market rate share</text><text class="ax" x="${lx}" y="${yb(sh[n-1])+13}">${pct(sh[n-1])} so far in 2026</text>`;
+    s+=`<line id="xh0" y1="${t1}" y2="${t2+h2p}" stroke="var(--ink2)" stroke-width="1" visibility="hidden"/><rect class="hit" x="${m.l}" y="${t1}" width="${iw}" height="${t2+h2p-t1}" fill="transparent"/></svg><div class="tip"></div>`;el.innerHTML=s;
+    const tip=el.querySelector('.tip'),hit=el.querySelector('.hit'),xh=el.querySelector('#xh0'),svg=el.querySelector('svg'),sw=(c,d)=>`<i style="display:inline-block;width:12px;border-top:3px ${d?'dashed':'solid'} ${c};margin-right:6px;vertical-align:middle"></i>`;
+    hit.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W,i=Math.max(0,Math.min(n-1,Math.floor((px-m.l)/bw)));xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('visibility','visible');
+      tipOn(el,tip,e,`<b>${YEARS[i]}${i==n-1?' (partial year)':''}</b><br>${sw(cH)}New homes: <strong>${f(hy[i])}</strong><br>${sw(cR,1)}New residents: <strong>${res[i]==null?'no count yet':f(res[i])+' (period average)'}</strong><br>${sw(cS)}Market rate share: <strong>${sh[i]==null?'no data':pct(sh[i])}</strong><br>Subsidized share: <strong>${sh[i]==null?'no data':pct(1-sh[i])}</strong>`)});
+    hit.addEventListener('mouseleave',()=>{tip.style.display='none';xh.setAttribute('visibility','hidden')})})();
+})();
 // ---- threshold-dependent
 function render(){
   $('thrv').textContent=T;const rows=agg(),iss=(basis=='iss')?rows:(()=>{const b=basis;basis='iss';const r=agg();basis=b;return r})();
