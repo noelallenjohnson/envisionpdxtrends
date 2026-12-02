@@ -2,8 +2,8 @@
 import os, urllib.request, concurrent.futures as cf, datetime
 import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 os.makedirs('data/qcew',exist_ok=True); os.makedirs('data/qwi',exist_ok=True); os.chdir('data')
-from areas import ALL
-AREAS=[a[1] for a in ALL]
+from areas import ALL,MAP_ONLY
+AREAS=[a[1] for a in ALL+MAP_ONLY]
 THIS=datetime.date.today().year
 jobs=[(y,q,a) for y in range(2019,THIS+1) for q in (1,2,3,4) for a in AREAS]
 def get(j):

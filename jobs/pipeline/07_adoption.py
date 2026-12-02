@@ -65,7 +65,13 @@ for A in KEYS:
     cov=np.average((z.adopt-mx)*(z[A]-my),weights=w); r=cov/np.sqrt(np.average((z.adopt-mx)**2,weights=w)*np.average((z[A]-my)**2,weights=w))
     slope=cov/np.average((z.adopt-mx)**2,weights=w)
     bt['corr'][A]=dict(r=f(r,2),slope=f(slope*10,2),n=int(len(z)))
+# national relation between a sector's AI adoption and its job growth (weighted by jobs), with its standard error
+z=sd.dropna(subset=['US']); w=z['US_w'].values; X=z.adopt.values; Y=z['US'].values
+mx=np.average(X,weights=w); my=np.average(Y,weights=w); sxx=np.average((X-mx)**2,weights=w); b=np.average((X-mx)*(Y-my),weights=w)/sxx
+resid=Y-(my+b*(X-mx)); n=len(z); se=float(np.sqrt(np.average(resid**2,weights=w)*n/(n-2)/(sxx*n)))
+bt['scen']=dict(b=f(b,4),se=f(se,4),n=int(n),now=bt['us_now'][-1]['v'])
 out['btos']=bt
+out['map']=json.load(open('map.json')) if os.path.exists('map.json') else None
 out['age']=json.load(open('age.json')) if os.path.exists('age.json') else {}
 from areas import COUNTIES as _C, GROUP as _G
 out['meta']['counties']=[c[0] for c in _C]; out['meta']['groups']=[[g,[c[0] for c in _C if c[3]==g]] for g in dict.fromkeys(c[3] for c in _C)]

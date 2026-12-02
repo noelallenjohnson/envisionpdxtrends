@@ -8,6 +8,7 @@ python3 pipeline/04_exposure.py
 python3 pipeline/05_analyze.py
 python3 pipeline/06_estimates.py
 python3 pipeline/06b_age.py
+python3 pipeline/06c_map.py
 python3 pipeline/07_adoption.py
 python3 pipeline/08_build_page.py data/jobs_data.json site_css.txt jobs.html ../index.html
 python3 pipeline/09_save_history.py

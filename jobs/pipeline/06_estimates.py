@@ -9,6 +9,7 @@ tit=pd.read_csv('industry_titles.csv',dtype=str); tit=dict(zip(tit.industry_code
 out={'areas':{}, 'meta':{}}
 def yoy(s): return s/s.shift(12)-1
 LAMS=[0,0.25,0.5,0.75,1.0]
+XH={}
 for A in AREAS:
     g=G.loc[A].copy(); g['Rest']=g.Mid+g.Lower
     lev=g[['High','Rest']]
@@ -95,6 +96,7 @@ for A in AREAS:
     tb=pd.DataFrame({'base':xh.loc[BASE],'now':xh.loc[QLAST]}).dropna(); tb=tb[tb.base>0]
     tb['chg']=(tb.now/tb.base-1)*100; tb['sh']=tb.base/ (x.loc[BASE].sum())*100
     tb=tb.sort_values('base',ascending=False).head(12)
+    XH[A]=xh[list(tb.index)]
     rest_chg=(L12.Rest.loc[QLAST]/L12.Rest.loc[BASE]-1)*100; hi_chg=(L12.High.loc[QLAST]/L12.High.loc[BASE]-1)*100
     ser=lambda s,n=2,start='2019-12-01': [dict(d=str(t)[:7],v=f(v,n)) for t,v in s.loc[start:].items() if pd.notna(v)]
     lR=np.log(L12.Rest.dropna()); cR=np.polyfit(np.arange(36),lR.iloc[-36:].values,1); projR=np.exp(lR.iloc[-1]+cR[0]*H)
@@ -114,12 +116,17 @@ for A in AREAS:
 # US industry change for the same codes (comparison column)
 ush=d[(d.area=='US')].pivot_table(index='date',columns='industry_code',values='emp',aggfunc='sum').rolling(12).mean()
 uschg=((ush.loc[QLAST]/ush.loc[BASE]-1)*100)
+TS=[t for t in ush.index if t>=BASE and t<=QLAST and (t.month%3==2 or t==QLAST)]
+out['meta']['ts_dates']=[str(t)[:7] for t in TS]
 for A in AREAS:
-    for r in out['areas'][A]['inds']: r['us']=f(uschg.get(r['c']),1); r['x']=f(sc[r['c']][0],2)
+    for r in out['areas'][A]['inds']:
+        r['us']=f(uschg.get(r['c']),1); r['x']=f(sc[r['c']][0],2)
+        r['ts']=[f(v,1) for v in (XH[A][r['c']].reindex(TS)/XH[A][r['c']].loc[BASE]*100)]
+        r['ts_us']=[f(v,1) for v in (ush[r['c']].reindex(TS)/ush[r['c']].loc[BASE]*100)] if r['c'] in ush.columns else None
 ex=out['areas']['US']['share'][-5]['v']
 for A in AREAS:
     s=[p['v'] for p in out['areas'][A]['share'] if p['d']==str(QLAST)[:7]][0]; out['areas'][A]['exp_index']=f(s/ [p['v'] for p in out['areas']['US']['share'] if p['d']==str(QLAST)[:7]][0]*100,0); out['areas'][A]['share_now']=s
-out['meta']=dict(cuts=S['cut'],base='2022-11',qlast=str(QLAST)[:7],ceslast=str(CES_LAST)[:7])
+out['meta'].update(dict(cuts=S['cut'],base='2022-11',qlast=str(QLAST)[:7],ceslast=str(CES_LAST)[:7]))
 pickle.dump(out,open('stage2.pkl','wb'))
 print({A:(out['areas'][A]['exp_index'],out['areas'][A]['share_now']) for A in AREAS})
 

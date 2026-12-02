@@ -22,8 +22,8 @@ m.to_pickle('qcew_panel.pkl')
 print(m.shape, m.date.min(), m.date.max())
 
 import sys; sys.path.insert(0,_HERE)
-from areas import ALL
-F2K={a[1]:a[0] for a in ALL}
+from areas import ALL,MAP_ONLY
+F2K={a[1]:a[0] for a in ALL+MAP_ONLY}
 full=m[m.area.isin(F2K)].copy(); m=full[full.lvl==6].copy()
 w=m[m.date>='2022-01-01']; ok=w[~w.supp&w.emp.notna()].groupby(['area','industry_code']).date.nunique(); keep=set(ok[ok==w.date.nunique()].index)
 m['keep']=[(a,c) in keep for a,c in zip(m.area,m.industry_code)]
