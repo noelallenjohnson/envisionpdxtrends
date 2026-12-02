@@ -1,5 +1,5 @@
 """Business AI adoption (Census BTOS) and the sector comparison; writes data/jobs_data.json."""
-import os; os.chdir("data")
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from areas import KEYS,COUNTIES; os.chdir("data")
 import pandas as pd, numpy as np, json, pickle, warnings
 warnings.filterwarnings('ignore')
 out=pickle.load(open('stage2.pkl','rb')); S=pickle.load(open('stage1.pkl','rb')); G=S['G']
@@ -50,21 +50,26 @@ for _,r in x.iterrows():
     v=[pct(r[c]) for c in cols]; v=[k for k in v if k is not None]
     if not v: continue
     row=dict(s=s,n=SN[s],adopt=f(np.mean(v),1))
-    for A in ['US','OR','MSA']:
+    for A in ['US','OR']:
         e=cser(A,s)
         if e is None: row[A]=None; row[A+'_w']=None; continue
         y=(e/e.shift(12)-1)*100; row[A]=f(y.iloc[-6:].mean(),2); row[A+'_w']=f(e.iloc[-1],1)
-    e=p4[(p4.area=='MULT')&(p4.industry_code==Q.get(s,s))].set_index('date').emp.sort_index()
-    y=(e/e.shift(12)-1)*100; row['MULT']=f(y.loc[:QLAST].iloc[-6:].mean(),2); row['MULT_w']=f(e.loc[QLAST],0)
+    for A in [c[0] for c in COUNTIES]:
+        e=p4[(p4.area==A)&(p4.industry_code==Q.get(s,s))].set_index('date').emp.sort_index()
+        if len(e)<60 or QLAST not in e.index or e.loc[QLAST]<=0: row[A]=None; row[A+'_w']=None; continue
+        y=(e/e.shift(12)-1)*100; row[A]=f(y.loc[:QLAST].iloc[-6:].mean(),2); row[A+'_w']=f(e.loc[QLAST],0)
     sect.append(row)
 sd=pd.DataFrame(sect); bt['sectors']=sect; bt['corr']={}
-for A in ['US','OR','MSA','MULT']:
+for A in KEYS:
     z=sd.dropna(subset=[A]); w=z[A+'_w']; mx=np.average(z.adopt,weights=w); my=np.average(z[A],weights=w)
     cov=np.average((z.adopt-mx)*(z[A]-my),weights=w); r=cov/np.sqrt(np.average((z.adopt-mx)**2,weights=w)*np.average((z[A]-my)**2,weights=w))
     slope=cov/np.average((z.adopt-mx)**2,weights=w)
     bt['corr'][A]=dict(r=f(r,2),slope=f(slope*10,2),n=int(len(z)))
 out['btos']=bt
-print(sd[['n','adopt','US','OR','MSA','MULT']].to_string()); print(bt['corr']); print(bt['headcount'],bt['hiring'],bt['latest'])
+out['age']=json.load(open('age.json')) if os.path.exists('age.json') else {}
+from areas import COUNTIES as _C, GROUP as _G
+out['meta']['counties']=[c[0] for c in _C]; out['meta']['groups']=[[g,[c[0] for c in _C if c[3]==g]] for g in dict.fromkeys(c[3] for c in _C)]
+print(bt['corr']); print(bt['headcount'],bt['hiring'],bt['latest'])
 print('US adoption first/last',bt['us_now'][0],bt['us_now'][-1],'OR',bt['or_now'][0],bt['or_now'][-1], bt['or_next'][-1], bt['us_next'][-1])
 print({A:(a['shape'],a['curv'],a['proj_curve'][11],a['proj_curve'][23]) for A,a in out['areas'].items()})
 import datetime; out['meta']['generated']=str(datetime.date.today())

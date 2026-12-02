@@ -1,14 +1,18 @@
 """Classifies industries into exposure groups and links local job structure to current payroll signals."""
-import os; os.chdir("data")
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from areas import KEYS,CES_SRC; os.chdir("data")
 import pandas as pd, numpy as np, json, pickle, warnings
 warnings.filterwarnings('ignore')
-AREAS=['US','OR','MSA','MULT']
+AREAS=KEYS
 p=pd.read_pickle('panel.pkl'); p=p[p.emp.notna()]
 # ---------- exposure scores: Eloundou et al. occupational exposure (GPT-4 beta), rolled up to industries with CPS Aug-Oct 2026 ----------
 EL=pickle.load(open('eloundou_ind.pkl','rb')); pref={k:v[0] for k,v in EL['pref'].items()}
 new3={'449':['442','443'],'455':['452'],'456':['446'],'457':['447'],'458':['448'],'459':['451','453'],'513':['511'],'516':['515']}
 new4={'5132':['5112'],'5131':['5111','51111'],'5162':['5191'],'5161':['515'],'5192':['5191'],'5178':['5179'],'5171':['5171','5173'],'5121':['5121'],'5122':['5122']}
 def score(c):
+    if c.endswith('RR'):
+        pre={'31':['31','32','33'],'44':['44','45'],'48':['48','49']}.get(c[:2],[c[:2]]); m=[v for k,v in pref.items() if k[:2] in pre]
+        return (float(np.mean(m)),'sector remainder') if m else (np.nan,'none')
+    if c.endswith('R'): c=c[:3]+'x'
     for k in [c]+new4.get(c,[]):
         if k in pref: return pref[k],'4-digit'
     m=[v for k,v in pref.items() if k.startswith(c)]
@@ -67,7 +71,7 @@ def yoy(s): return s/s.shift(12)-1
 QLAST=G.index.get_level_values('date').max()
 res={}
 for A in AREAS:
-    src='MSA' if A=='MULT' else A
+    src=CES_SRC[A]
     da=d[d.area==A]
     w=da.assign(sid=da.industry_code.map(lambda c:ces_for(src,c)))
     W=w.groupby(['g','sid','date']).emp.sum()
@@ -84,7 +88,4 @@ for A in AREAS:
             bridge.loc[t,g]=float((ww*cy.loc[t,ww.index]).sum())
     res[A]=dict(meas=meas,bridge=bridge)
 pickle.dump(dict(G=G,tot=tot,res=res,cut=cut,sc=sc,d=d,ces=ces,CES_LAST=CES_LAST,QLAST=QLAST),open('stage1.pkl','wb'))
-for A in AREAS:
-    m=res[A]['meas']; br=res[A]['bridge']
-    e=((br.High-br.Lower)-(m.High-m.Lower)).dropna()
-    print(A,'gap meas last6',(m.High-m.Lower).dropna().iloc[-6:].round(4).tolist(),'| bridge err mean',round(e.loc['2023':].mean(),4),'rmse',round((e.loc['2023':]**2).mean()**.5,4),'| bridge nowcast',(br.High-br.Lower).iloc[-4:].round(4).tolist())
+print('areas done',len(res))

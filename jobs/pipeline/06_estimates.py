@@ -1,9 +1,9 @@
 """Current estimate with back-tested tuning, projection with back-tested ranges, mix-shift index, industry detail."""
-import os; os.chdir("data")
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from areas import KEYS,NAME,GROUP; os.chdir("data")
 import pandas as pd, numpy as np, json, pickle, warnings
 warnings.filterwarnings('ignore')
 S=pickle.load(open('stage1.pkl','rb')); G=S['G']; res=S['res']; d=S['d']; sc=S['sc']; ces=S['ces']; CES_LAST=S['CES_LAST']; QLAST=S['QLAST']
-AREAS=['US','OR','MSA','MULT']; NAME={'US':'United States','OR':'Oregon','MSA':'Portland metro','MULT':'City of Portland (Multnomah County)'}
+AREAS=KEYS; COV=json.load(open('coverage.json'))
 BASE=pd.Timestamp('2022-11-01'); f=lambda x,n=2: None if (x is None or pd.isna(x)) else round(float(x),n)
 tit=pd.read_csv('industry_titles.csv',dtype=str); tit=dict(zip(tit.industry_code,tit.industry_title.str.replace(r'^NAICS \d+ ','',regex=True)))
 out={'areas':{}, 'meta':{}}
@@ -97,14 +97,16 @@ for A in AREAS:
     tb=tb.sort_values('base',ascending=False).head(12)
     rest_chg=(L12.Rest.loc[QLAST]/L12.Rest.loc[BASE]-1)*100; hi_chg=(L12.High.loc[QLAST]/L12.High.loc[BASE]-1)*100
     ser=lambda s,n=2,start='2019-12-01': [dict(d=str(t)[:7],v=f(v,n)) for t,v in s.loc[start:].items() if pd.notna(v)]
-    out['areas'][A]=dict(name=NAME[A],
+    lR=np.log(L12.Rest.dropna()); cR=np.polyfit(np.arange(36),lR.iloc[-36:].values,1); projR=np.exp(lR.iloc[-1]+cR[0]*H)
+    iH=L12.High/L12.High.loc[BASE]*100; iR=L12.Rest/L12.Rest.loc[BASE]*100
+    out['areas'][A]=dict(name=NAME[A],group=GROUP[A],coverage=f(COV.get(A,1)*100,0),idxH=ser(iH,2,'2022-11-01'),idxR=ser(iR,2,'2022-11-01'),projR=[f(v/L12.Rest.loc[BASE]*100) for v in projR],
         share=ser(share), rel=ser(rel), yoyH=ser(yy.High*100,2,'2020-01-01'), yoyR=ser(yy.Rest*100,2,'2020-01-01'), gap=ser(gap,2,'2020-01-01'),
         proj=proj, proj_model='straight trend' if deg==1 else 'curved trend', bt={str(k):{str(h):[f(v[0]*100,2) if v[0] else None,v[1]] for h,v in bb.items()} for k,bb in bt.items()},
         curv=f(curv*1e4,3), curv_se=f(curv_se*1e4,3), gap12=f(gap12), gap24=f(gap24),
         lam=lam, now_rmse=f(rm_now*100,2), now_n=int(len(e)), delta=dict(High=f(dl.High*100),Rest=f(dl.Rest*100)),
         dis=ser(dis,2,'2022-12-01'), implied=ser(imp,2,'2023-01-01'),
         hi_chg=f(hi_chg), rest_chg=f(rest_chg),
-        inds=[dict(c=c,n=tit.get(c,c),sh=f(r.sh,1),chg=f(r.chg,1)) for c,r in tb.iterrows()],
+        inds=[dict(c=c,n=('Other '+tit.get(c[:3],c[:3]).lower() if c.endswith('R') and not c.endswith('RR') else ('Other '+{'31':'manufacturing','44':'retail trade','48':'transportation and warehousing'}.get(c[:2],tit.get(c[:2],c[:2]).lower()) if c.endswith('RR') else tit.get(c,c))),sh=f(r.sh,1),chg=f(r.chg,1)) for c,r in tb.iterrows()],
         last_meas=str(QLAST)[:7], last_now=str(CES_LAST)[:7])
     print(A,'lam',lam,'now rmse pp',round(rm_now*100,2),'| proj model deg',deg,'bt',{k:{h:(round(v[0]*100,2) if v[0] else None,v[1]) for h,v in b.items()} for k,b in bt.items()},'| curv',round(curv*1e4,3),'se',round(curv_se*1e4,3))
     print('   share base/now/nowcast',round(share.loc[BASE],2),round(share.loc[QLAST],2),round(share.iloc[-1],2),'rel now',round(rel.loc[QLAST],2),round(rel.iloc[-1],2),'proj12',proj[11],'proj24',proj[23])
@@ -120,4 +122,4 @@ for A in AREAS:
 out['meta']=dict(cuts=S['cut'],base='2022-11',qlast=str(QLAST)[:7],ceslast=str(CES_LAST)[:7])
 pickle.dump(out,open('stage2.pkl','wb'))
 print({A:(out['areas'][A]['exp_index'],out['areas'][A]['share_now']) for A in AREAS})
-print(pd.DataFrame(out['areas']['MULT']['inds']).to_string())
+

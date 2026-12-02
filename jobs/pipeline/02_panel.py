@@ -1,5 +1,5 @@
 """Builds the jobs-by-industry panel. Metro = sum of its seven counties, using only county-industry cells published in every month since 2022."""
-import os; os.chdir("data")
+import os; _HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir("data")
 import pandas as pd, glob, re
 rows=[]
 import os as _os
@@ -21,12 +21,40 @@ m=m[['area','industry_code','lvl','date','emp','supp','qtrly_estabs']]
 m.to_pickle('qcew_panel.pkl')
 print(m.shape, m.date.min(), m.date.max())
 
-m=m[m.lvl==6]; full=pd.read_pickle('qcew_panel.pkl')
-msa=['41005','41009','41051','41067','41071','53011','53059']
+import sys; sys.path.insert(0,_HERE)
+from areas import ALL
+F2K={a[1]:a[0] for a in ALL}
+full=m[m.area.isin(F2K)].copy(); m=full[full.lvl==6].copy()
 w=m[m.date>='2022-01-01']; ok=w[~w.supp&w.emp.notna()].groupby(['area','industry_code']).date.nunique(); keep=set(ok[ok==w.date.nunique()].index)
 m['keep']=[(a,c) in keep for a,c in zip(m.area,m.industry_code)]
 b=m[(m.keep|(m.date<'2022-01-01'))&~m.supp&m.emp.notna()]
-g=b[b.area.isin(msa)].groupby(['industry_code','lvl','date'],as_index=False).emp.sum(); g['area']='MSA'
-o=pd.concat([b[b.area.isin(['US000','41000','41051'])][['area','industry_code','lvl','date','emp']],g[['area','industry_code','lvl','date','emp']]])
-f4=full[(full.lvl==4)&~full.supp&full.area.isin(['US000','41000','41051'])][['area','industry_code','lvl','date','emp']]
-o=pd.concat([o,f4]); o['area']=o.area.map({'US000':'US','41000':'OR','41051':'MULT','MSA':'MSA'}); o.to_pickle('panel.pkl'); print(o.groupby(['area','lvl']).size().unstack())
+# remainders: jobs in a three-digit industry (or sector) not covered by published four-digit detail, counted at the coarser level
+SECP={'31-33':['31','32','33'],'44-45':['44','45'],'48-49':['48','49']}
+def balanced(df):
+    w=df[df.date>='2022-01-01']; ok=w[~w.supp&w.emp.notna()].groupby(['area','industry_code']).date.nunique(); return set(ok[ok==w.date.nunique()].index)
+k5=balanced(full[full.lvl==5]); k4=balanced(full[full.lvl==4]); extra=[]
+for a in sorted(set(full.area)):
+    if a=='US000': continue
+    b6=b[b.area==a].pivot_table(index='date',columns='industry_code',values='emp',aggfunc='sum')
+    f5=full[(full.area==a)&(full.lvl==5)&~full.supp].pivot_table(index='date',columns='industry_code',values='emp',aggfunc='sum')
+    f4a=full[(full.area==a)&(full.lvl==4)&~full.supp].pivot_table(index='date',columns='industry_code',values='emp',aggfunc='sum')
+    cov3={}
+    c3s=sorted(set(c[:3] for c in b6.columns)|set(c for (ar,c) in k5 if ar==a))
+    for c3 in c3s:
+        kids=b6[[c for c in b6.columns if c[:3]==c3]].sum(axis=1) if any(c[:3]==c3 for c in b6.columns) else 0
+        if (a,c3) in k5 and c3 in f5.columns:
+            rem=(f5[c3]-kids).clip(lower=0)
+            if rem.loc['2022-01-01':].mean()>=1: extra.append(pd.DataFrame({'area':a,'industry_code':c3+'R','lvl':6,'date':rem.index,'emp':rem.values}))
+            cov3[c3]=f5[c3]
+        else: cov3[c3]=kids
+    for sc,_ in [(c,0) for (ar,c) in k4 if ar==a]:
+        if sc not in f4a.columns: continue
+        pre=SECP.get(sc,[sc]); tot=sum((v for c3,v in cov3.items() if c3[:2] in pre and not isinstance(v,int)),0)
+        rem=(f4a[sc]-tot).clip(lower=0) if not isinstance(tot,int) else f4a[sc]
+        if rem.loc['2022-01-01':].mean()>=1: extra.append(pd.DataFrame({'area':a,'industry_code':pre[0]+'RR','lvl':6,'date':rem.index,'emp':rem.values}))
+if extra: b=pd.concat([b[['area','industry_code','lvl','date','emp']]]+extra)
+f4=full[(full.lvl==4)&~full.supp&full.emp.notna()]; f1=full[full.lvl==1]
+o=pd.concat([b[['area','industry_code','lvl','date','emp']],f4[['area','industry_code','lvl','date','emp']],f1[['area','industry_code','lvl','date','emp']]])
+o['area']=o.area.map(F2K); o.to_pickle('panel.pkl')
+last=o.date.max(); cov=(o[(o.lvl==6)&(o.date==last)].groupby('area').emp.sum()/o[(o.lvl==1)&(o.date==last)].groupby('area').emp.sum()).round(3)
+cov.to_json('coverage.json'); print(cov.to_dict())

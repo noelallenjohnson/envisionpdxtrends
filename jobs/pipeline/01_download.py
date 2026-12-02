@@ -1,7 +1,9 @@
 """Downloads public inputs into ./data. Safe to re-run; existing files are kept."""
 import os, urllib.request, concurrent.futures as cf, datetime
-os.makedirs('data/qcew',exist_ok=True); os.chdir('data')
-AREAS=['US000','41000','41051','41005','41009','41067','41071','53011','53059']   # US, Oregon, Multnomah, and the other Portland metro counties
+import sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+os.makedirs('data/qcew',exist_ok=True); os.makedirs('data/qwi',exist_ok=True); os.chdir('data')
+from areas import ALL
+AREAS=[a[1] for a in ALL]
 THIS=datetime.date.today().year
 jobs=[(y,q,a) for y in range(2019,THIS+1) for q in (1,2,3,4) for a in AREAS]
 def get(j):
@@ -35,3 +37,6 @@ for _ in range(14):
         dl(base+'cps_industry_codes.csv','cps_industry_codes.csv'); dl(base+'cps_occupation_codes.csv','cps_occupation_codes.csv')
     if len(got)==3: break
 open('cps_files.txt','w').write('\n'.join(got)); print('CPS months used:',got)
+# jobs by age (Census Quarterly Workforce Indicators, bulk files, three-digit industries, private ownership)
+for st,geo in (('or','gc'),('wa','gc'),('or','gs')):
+    dl(f'https://lehd.ces.census.gov/data/qwi/latest_release/{st}/qwi_{st}_sa_f_{geo}_n3_op_u.csv.gz',f'qwi/{st}_{geo}_n3.csv.gz',force=True)
