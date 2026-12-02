@@ -10,6 +10,7 @@ This folder lives on the `job-trends-preview` branch only. Nothing here is publi
 | `pipeline/08_build_page.py` | The page template. All of the page's wording lives here. |
 | `pipeline/areas.py` | The list of counties shown. Add or remove a county here. |
 | `pipeline/01` to `07` | Download public data, classify industries by AI exposure, estimate current months, project, build the ages 22 to 24 view, and gather business AI adoption. |
+| `pipeline/06c_map.py`, `oregon_counties.json` | The statewide map layer and simplified county outlines (rebuilt only if counties change, with `tools_make_geometry.py`). |
 | `pipeline/09_save_history.py` | Saves each month's estimates and projections. |
 | `history/` | One file per month: what the page estimated and projected, kept so later months can be scored against measured data. |
 | `run.sh` | Runs the whole monthly refresh in order. |

@@ -169,7 +169,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const mi=d=>(+d.slice(0,4))*12+(+d.slice(5,7))-1, ml=d=>MON[+d.slice(5,7)-1]+' '+d.slice(0,4), mll=d=>MONL[+d.slice(5,7)-1]+' '+d.slice(0,4);
 const qi=q=>(+q.slice(0,4))*12+(+q.slice(6))*3-1, ql=q=>'Q'+q.slice(6)+' '+q.slice(0,4), qll=q=>['first','second','third','fourth'][+q.slice(6)-1]+' quarter of '+q.slice(0,4);
-const fx=(v,n=1)=>v==null||isNaN(v)?'':(+v).toFixed(n), sg=(v,n=1)=>v==null||isNaN(v)?'':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(n);
+const fx=(v,n=1)=>v==null||isNaN(v)?'':(+v).toFixed(n), sg=(v,n=1)=>v==null||isNaN(v)?'':(+Math.abs(v).toFixed(n)===0?'':(v>0?'+':'\u2212'))+Math.abs(v).toFixed(n);
 const QL=D.meta.qlast, CL=D.meta.ceslast, QI=mi(QL), B0=mi('2022-11');
 const at=(arr,d)=>{const p=arr.find(p=>p.d===d);return p?p.v:null};
 const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
@@ -227,13 +227,13 @@ function direction(r){const d=r.rec-r.pri;
   return d>0?['Growth accelerating','up']:['Growth slowing','dn']}
 function ratesTable(){const rows=SEL.map(k=>{const r=rates(k);if(!r)return `<tr><td><i style="background:${colOf(k)}"></i>${SHORT[k]}</td><td colspan="6">No age detail published</td></tr>`;const d=direction(r.H);
     return `<tr><td><i style="background:${colOf(k)}"></i>${SHORT[k]}</td><td>${sg(r.H.tot,0)}%</td><td><b>${sg(r.H.cagr,1)}%</b></td><td>${sg(r.H.rec,1)}%</td><td>${sg(r.H.pri,1)}%</td><td class="dir ${d[1]}">${d[0]}</td><td>${sg(r.R.cagr,1)}%</td></tr>`}).join('');
-  $('#rates').innerHTML=`<thead><tr><th>${AGE==='young'?'Ages 22 to 24':'Place'}</th><th>AI-exposed jobs since Nov 2022</th><th>Per year</th><th>Latest 12 months</th><th>12 months before</th><th>Direction</th><th>All other jobs, per year</th></tr></thead><tbody>${rows}</tbody>`}
+  $('#rates').innerHTML=`<thead><tr><th>${AGE==='young'?'Ages 22 to 24':'Place'}</th><th>AI-exposed jobs since ${AGE==='young'?'2022':'Nov 2022'}</th><th>Per year</th><th>Latest 12 months</th><th>12 months before</th><th>Direction</th><th>All other jobs, per year</th></tr></thead><tbody>${rows}</tbody>`}
 function headline(){const k=A0(),r=rates(k),who=AGE==='young'?'held by 22-to-24-year-olds ':'';
   if(!r){$('#find').textContent='No age detail is published for '+SHORT[k];$('#lede1').textContent='';return}
   const h=r.H,d=direction(h),verb=h.cagr<-0.3?'declined':h.cagr>0.3?'grown':'held steady';
   $('#find').textContent=verb==='held steady'?`${IN[k]}: jobs ${who}in AI-exposed industries have held steady for ${fx(r.yrs,1)} years`:`${IN[k]}: jobs ${who}in AI-exposed industries have ${verb} at a rate of ${fx(Math.abs(h.cagr),1)}% per year over the past ${fx(r.yrs,1)} years`;
   const dtxt={'Decline accelerating':'The decline is accelerating','Decline slowing':'The decline is slowing','Growth accelerating':'The growth is accelerating','Growth slowing':'The growth is slowing','Turned to decline':'Growth has turned to decline','Turned to growth':'Decline has turned to growth'}[d[0]]||'The rate has been steady';
-  $('#lede1').innerHTML=`That is ${fx(Math.abs(h.tot),0)}% ${h.tot<0?'lower':'higher'} than November 2022. ${dtxt}: ${sg(h.rec,1)}% in the latest twelve months against ${sg(h.pri,1)}% in the twelve months before. All other jobs changed ${sg(r.R.cagr,1)}% per year.${r.small?` This rests on about ${r.n.toLocaleString()} jobs, so treat it with caution.`:''}`}
+  $('#lede1').innerHTML=`That is ${fx(Math.abs(h.tot),0)}% ${h.tot<0?'lower':'higher'} than ${AGE==='young'?'in 2022':'November 2022'}. ${dtxt}: ${sg(h.rec,1)}% in the latest twelve months against ${sg(h.pri,1)}% in the twelve months before. All other jobs changed ${sg(r.R.cagr,1)}% per year.${r.small?` This rests on about ${r.n.toLocaleString()} jobs, so treat it with caution.`:''}`}
 
 function hero(){const k=A0(),a=D.areas[k],multi=SEL.length>1;
   if(multi){const ser=[];let lastx=null;
@@ -244,7 +244,7 @@ function hero(){const k=A0(),a=D.areas[k],multi=SEL.length>1;
     lineChart('c1',{h:460,ref:100,series:ser,right:120,vline:AGE==='young'?null:lastx,vlabel:'projection',
       tip:m=>SEL.map(s=>{if(AGE==='young'){const g=(D.age[s]||{}).y;if(!g)return '';const i=g.q.findIndex(q=>Math.abs(qi(q)-m)<=1);return i<0?'':`${DOT(colOf(s))} ${LBL(s)}: ${fx(g.H[i]/g.R[i]*100,1)}`}
         const b=D.areas[s],p=b.rel.find(p=>mi(p.d)===m)||b.proj.find(p=>mi(p.d)===m);return p?`${DOT(colOf(s))} ${LBL(s)}: ${fx(p.v,1)}${m>mi(CL)?' (proj.)':m>QI?' (est.)':''}`:''}).filter(Boolean)});
-    $('#cap1').textContent=(AGE==='young'?'Jobs held by 22-to-24-year-olds in AI-exposed industries, relative to their jobs in all other industries':'Jobs in AI-exposed industries relative to all other jobs')+' (2022 = 100)';
+    $('#cap1').textContent=(AGE==='young'?'Jobs held by 22-to-24-year-olds in AI-exposed industries, relative to their jobs in all other industries (':'Jobs in AI-exposed industries relative to all other jobs (November')+' 2022 = 100)';
     $('#lg1').innerHTML=SEL.map(s=>`<span><i class="line" style="background:${colOf(s)}"></i>${SHORT[s]}</span>`).join('')+(AGE==='young'?'':'<span><i class="dash"></i>Current estimate</span><span><i class="dash" style="border-top-style:dotted"></i>Projection</span>');
     $('#sub1').innerHTML=`One line per place. Below 100 means AI-exposed jobs have fallen behind the place's other jobs; above 100 means they have pulled ahead. Select a single place to see both kinds of work and the range of likely outcomes.`;
     const ds=AGE==='young'?null:D.areas[k].rel.filter(p=>mi(p.d)>=B0&&((+p.d.slice(5,7))%6===0||p.d===CL||p.d==='2022-11')).map(p=>p.d);
@@ -276,7 +276,7 @@ const M=D.map;let mapT=1,playing=null;
 function mix(a,b,t){return '#'+[0,1,2].map(i=>Math.round(parseInt(a.substr(1+i*2,2),16)*(1-t)+parseInt(b.substr(1+i*2,2),16)*t).toString(16).padStart(2,'0')).join('')}
 function colorFor(v){const t=Math.max(-1,Math.min(1,v/20));return t<0?mix('#DCD3E6','#500082',-t):mix('#DCD3E6','#00909A',t)}
 function drawMap(){if(!M)return;const n=M.dates.length-1,f=mapT*n,i0=Math.floor(f),i1=Math.min(n,i0+1),w=f-i0;
-  const W=1040,H=620,S=128,th=-0.2,sq=0.56,ox=120,oy=520,H0=36,k=1.5;
+  const W=1040,H=540,S=128,th=-0.2,sq=0.56,ox=120,oy=455,H0=36,k=1.5;
   const pr=(x,y,h)=>[ox+S*(x*Math.cos(th)-y*Math.sin(th)),oy-S*(x*Math.sin(th)+y*Math.cos(th))*sq-h];
   const items=Object.keys(M.geo).map(fp=>{const c=M.counties[fp]||{},pts=M.geo[fp],cx=avg(pts.map(p=>p[0])),cy=avg(pts.map(p=>p[1]));
     let v=null;if(c.ok)v=c.v[i0]*(1-w)+c.v[i1]*w;return {fp,c,pts,cx,cy,v,depth:cx*Math.sin(th)+cy*Math.cos(th)}}).sort((a,b)=>b.depth-a.depth);
