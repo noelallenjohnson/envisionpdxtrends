@@ -110,7 +110,7 @@ h1.find{max-width:40ch;font-size:clamp(26px,3.4vw,38px)}
 <div class="mapctl"><button class="tbtn" id="play">Play</button><input type="range" id="mapt" min="0" max="1" step="0.01" value="1" aria-label="Month"><b id="mapd"></b></div>
 <div class="mapctl"><span>Tilt the map:</span><span class="note" style="margin:0">low, from the side</span><input type="range" id="mapr" min="22" max="100" step="1" value="55" aria-label="Tilt the map" style="max-width:420px"><span class="note" style="margin:0">flat, from above</span></div>
 <div id="mapbox"></div>
-<p class="cap">Every county starts as a slab level with the black rim in November 2022. A county rises above the rim and turns teal as its AI-exposed jobs pull ahead of its other jobs, and sinks below it and turns purple as they fall behind. North is up. Tilt the map lower to see the heights from the side, or flatter to read it as an ordinary map coloured by the same measure. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
+<p class="cap">Every county starts as a slab level with the black rim in November 2022. A county rises above the rim and turns teal as its AI-exposed jobs pull ahead of its other jobs, and sinks below it and turns purple as they fall behind. The view is from over the Pacific, looking northeast, so the coast and the Portland area are nearest; the arrow points north. Tilt the map lower to see the heights from the side, or flatter to see it from above. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
 </section>
 
 <section id="kinds"><h1><span class="theme">Visualization Theme 2: Kinds of Work</span>Which AI-exposed industries are changing most</h1>
@@ -301,7 +301,7 @@ function hero(){const k=A0(),a=D.areas[k],multi=SEL.length>1;
 const M=D.map;let mapT=1,playing=null;
 function mix(a,b,t){return '#'+[0,1,2].map(i=>Math.round(parseInt(a.substr(1+i*2,2),16)*(1-t)+parseInt(b.substr(1+i*2,2),16)*t).toString(16).padStart(2,'0')).join('')}
 function colorFor(v){const t=Math.max(-1,Math.min(1,v/20));return t<0?mix('#DCD3E6','#500082',-t):mix('#DCD3E6','#00909A',t)}
-let mapTh=0,mapSq=0.55;
+let mapTh=0.72,mapSq=0.55;
 function drawMap(){if(!M)return;const n=M.dates.length-1,f=mapT*n,i0=Math.floor(f),i1=Math.min(n,i0+1),w=f-i0;
   const W=1040,H=660,th=mapTh,sq=mapSq,hv=Math.sqrt(Math.max(0,1-sq*sq))/0.835,H0=44*hv,k=2.6*hv,ct=Math.cos(th),st=Math.sin(th);
   const rot=(x,y)=>[x*ct-y*st,(x*st+y*ct)*sq];
@@ -332,6 +332,8 @@ function drawMap(){if(!M)return;const n=M.dates.length-1,f=mapT*n,i0=Math.floor(
   edges.filter(e=>!isBack(e)).forEach(e=>g.add(rim(e)));C.filter(c=>dep(c)<(mx+Math.min(...far))/2).forEach(c=>g.add(post(c)));
   [-20,-10,0,10,20].forEach((v,i)=>g.add(`<rect x="${W-250+i*40}" y="24" width="40" height="12" fill="${colorFor(v)}"/><text class="ax" x="${W-230+i*40}" y="52" text-anchor="middle">${sg(v,0)}%</text>`));
   g.add(`<text class="ax" x="${W-250}" y="16">AI-exposed jobs relative to other jobs</text><line x1="24" x2="54" y1="30" y2="30" stroke="#111" stroke-width="1.6"/><text class="ax" x="60" y="34">Starting height, November 2022</text>`);
+  {const nx=-st,ny=ct*sq,L_=34/Math.hypot(nx,ny),x0=64,y0=H-40,x1=x0+nx*L_,y1=y0-ny*L_,a=Math.atan2(y1-y0,x1-x0);
+   g.add(`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#111" stroke-width="2"/><polygon points="${x1},${y1} ${x1-9*Math.cos(a-0.45)},${y1-9*Math.sin(a-0.45)} ${x1-9*Math.cos(a+0.45)},${y1-9*Math.sin(a+0.45)}" fill="#111"/><text class="ax" x="${x1+nx*L_*0.35}" y="${y1-ny*L_*0.35+4}" text-anchor="middle" style="font-weight:700;fill:#111">N</text>`)}
   $('#mapbox').innerHTML=g.end();
   const d=M.dates[Math.round(f)];$('#mapd').textContent=ml(d)+(Math.round(f)>=M.measured?' (est.)':'')}
 function playMap(){if(playing){cancelAnimationFrame(playing);playing=null;$('#play').textContent='Play';return}
