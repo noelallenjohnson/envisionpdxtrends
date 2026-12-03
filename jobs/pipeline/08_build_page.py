@@ -85,7 +85,7 @@ HTML = r"""<!DOCTYPE html>
 <div class="mapctl"><button class="tbtn" id="play">Play</button><input type="range" id="mapt" min="0" max="1" step="0.01" value="1" aria-label="Month"><b id="mapd"></b></div>
 <div class="mapctl"><span>Height:</span><span class="note" style="margin:0">subtle</span><input type="range" id="mapr" min="20" max="110" step="1" value="55" aria-label="Height of towers and depth of holes" style="max-width:420px"><span class="note" style="margin:0">exaggerated</span></div>
 <div id="mapbox"></div>
-<p class="cap">The view is straight down, with north up, and every county starts flat at ground level in November 2022. A county becomes a teal tower rising toward you as its AI-exposed jobs pull ahead of its other jobs, and a purple hole sinking away as they fall behind. As from a plane over the middle of the state, towers lean outward and you see the far wall inside each hole. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
+<p class="cap">This is an illustration, not a map to scale: counties keep their shapes and rough positions, but small ones are drawn larger and large ones smaller, and the ten selected counties are drawn largest. The view is straight down, with north up, and every county starts flat at ground level in November 2022. A county becomes a teal tower rising toward you as its AI-exposed jobs pull ahead of its other jobs, and a purple hole sinking away as they fall behind. As from a plane over the middle of the state, towers lean outward and you see the far wall inside each hole. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
 </section>
 
 <section id="kinds"><h1><span class="theme">Visualization Theme 2: Kinds of Work</span>Which AI-exposed industries are changing most</h1>
@@ -277,14 +277,30 @@ const M=D.map;let mapT=1,playing=null;
 function mix(a,b,t){return '#'+[0,1,2].map(i=>Math.round(parseInt(a.substr(1+i*2,2),16)*(1-t)+parseInt(b.substr(1+i*2,2),16)*t).toString(16).padStart(2,'0')).join('')}
 function colorFor(v){const t=Math.max(-1,Math.min(1,v/20));return t<0?mix('#DCD3E6','#500082',-t):mix('#DCD3E6','#00909A',t)}
 let mapSq=0.55;
-function drawMap(){if(!M)return;const n=M.dates.length-1,f=mapT*n,i0=Math.floor(f),i1=Math.min(n,i0+1),w=f-i0;
+let CG=null;
+function cartoGeo(){if(CG)return CG;
+  const N=Object.keys(M.geo).map(fp=>{const pts=M.geo[fp],c=M.counties[fp]||{};let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p[0]*q[1]-q[0]*p[1]}
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return {fp,pts,area:Math.abs(a)/2,cx:(Math.min(...xs)+Math.max(...xs))/2,cy:(Math.min(...ys)+Math.max(...ys))/2,w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),wt:c.key?1.45:(c.ok?1:0.5)}});
+  // spread the centres: blend true position with rank order on each axis, so crowded areas open up but west-east and north-south order hold
+  const x0=Math.min(...N.map(n=>n.cx)),x1=Math.max(...N.map(n=>n.cx)),y0=Math.min(...N.map(n=>n.cy)),y1=Math.max(...N.map(n=>n.cy)),B=0.62;
+  [...N].sort((a,b)=>a.cx-b.cx).forEach((n,i)=>{n.tx=(1-B)*n.cx+B*(x0+(x1-x0)*i/(N.length-1))});
+  [...N].sort((a,b)=>a.cy-b.cy).forEach((n,i)=>{n.ty=(1-B)*n.cy+B*(y0+(y1-y0)*i/(N.length-1))});
+  const mean=avg(N.map(n=>n.area));N.forEach(n=>{n.t=Math.pow(n.area/mean,0.22)*n.wt});
+  const fill=1.5*(x1-x0)*(y1-y0)/N.reduce((a,n)=>a+n.t*(n.w*n.h/n.area),0);
+  N.forEach(n=>{n.s=Math.sqrt(fill*n.t/n.area);n.hw=n.w*n.s/2+0.03;n.hh=n.h*n.s/2+0.03;n.x=n.tx=x0+(n.tx-x0)*1.15;n.y=n.ty});
+  for(let it=0;it<600;it++){const pull=it<520?0.02:0;
+    for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,ox=a.hw+b.hw-Math.abs(dx),oy=a.hh+b.hh-Math.abs(dy);
+      if(ox>0&&oy>0){if(ox<oy*1.35){const m=ox/4*(dx<0?-1:1);a.x-=m;b.x+=m}else{const m=oy/4*(dy<0?-1:1);a.y-=m;b.y+=m}}}
+    if(pull)N.forEach(n=>{n.x+=(n.tx-n.x)*pull;n.y+=(n.ty-n.y)*pull})}
+  CG={};N.forEach(n=>{CG[n.fp]=n.pts.map(p=>[n.x+(p[0]-n.cx)*n.s,n.y+(p[1]-n.cy)*n.s])});return CG}
+function drawMap(){if(!M)return;const G=cartoGeo();const n=M.dates.length-1,f=mapT*n,i0=Math.floor(f),i1=Math.min(n,i0+1),w=f-i0;
   const W=1040,H=700,ex=mapSq/0.55,e=0.0062*ex;
-  let gx=[],gy=[];Object.values(M.geo).forEach(pts=>pts.forEach(p=>{gx.push(p[0]);gy.push(p[1])}));
+  let gx=[],gy=[];Object.values(G).forEach(pts=>pts.forEach(p=>{gx.push(p[0]);gy.push(p[1])}));
   const x0=Math.min(...gx),x1=Math.max(...gx),y0=Math.min(...gy),y1=Math.max(...gy);
   const S=Math.min((W-200)/(x1-x0),(H-150)/(y1-y0)),cxs=W/2,cys=H/2+26,gxc=(x0+x1)/2,gyc=(y0+y1)/2;
   const pr=(x,y,p)=>[(cxs+S*(x-gxc)*p).toFixed(1),(cys-S*(y-gyc)*p).toFixed(1)];
   const poly=(pts,p)=>pts.map(q=>pr(q[0],q[1],p)).join(' ');
-  const items=Object.keys(M.geo).map(fp=>{const c=M.counties[fp]||{},pts=M.geo[fp],cx=avg(pts.map(p=>p[0])),cy=avg(pts.map(p=>p[1]));
+  const items=Object.keys(G).map(fp=>{const c=M.counties[fp]||{},pts=G[fp],cx=avg(pts.map(p=>p[0])),cy=avg(pts.map(p=>p[1]));
     let v=null;if(c.ok)v=c.v[i0]*(1-w)+c.v[i1]*w;const vv=v==null?0:Math.max(-16,Math.min(40,v));
     return {fp,c,pts,cx,cy,v,vv,p:1+vv*e,r:Math.hypot(cx-gxc,cy-gyc),sel:c.key&&SEL.includes(c.key)}});
   const g=svg(W,H),tipOf=it=>`${it.c.name||''}: ${it.v==null?'too few AI-exposed jobs in public records to show':sg(it.v,1)+'% relative to other jobs since Nov 2022'}`;
@@ -300,6 +316,7 @@ function drawMap(){if(!M)return;const n=M.dates.length-1,f=mapT*n,i0=Math.floor(
     if(it.vv>0.05){const P_=it.pts;for(let i=0;i<P_.length;i++){const a=P_[i],b=P_[(i+1)%P_.length];
       s+=`<polygon points="${pr(a[0],a[1],1)} ${pr(b[0],b[1],1)} ${pr(b[0],b[1],it.p)} ${pr(a[0],a[1],it.p)}" fill="${wall}" stroke="${wall}" stroke-width=".6"/>`}}
     s+=`<polygon points="${poly(it.pts,it.p)}" fill="${top}" stroke="${it.sel?'#111':'#fff'}" stroke-width="${it.sel?2.2:.8}"/>`;g.add(s+'</g>')});
+  items.filter(it=>!it.c.key&&it.c.name).forEach(it=>{const c=pr(it.cx,it.cy,it.p);g.add(`<text x="${c[0]}" y="${+c[1]+3}" text-anchor="middle" style="font:400 9px var(--body);fill:#333;paint-order:stroke;stroke:rgba(255,255,255,.75);stroke-width:2px;pointer-events:none">${it.c.name.replace(' County','')}</text>`)});
   items.filter(it=>it.c.key).forEach(it=>{const c=pr(it.cx,it.cy,it.p),nm=(it.c.name||'').replace(' County','').replace(', WA',''),dk=it.v!=null&&Math.abs(it.v)>9;
     g.add(`<text x="${c[0]}" y="${+c[1]+4}" text-anchor="middle" style="font:600 11px var(--body);fill:${dk?'#fff':'#111'};paint-order:stroke;stroke:${dk?'rgba(0,0,0,.35)':'rgba(255,255,255,.7)'};stroke-width:2.5px;pointer-events:none">${nm}</text>`)});
   [-20,-10,0,10,20].forEach((v,i)=>g.add(`<rect x="${W-250+i*40}" y="24" width="40" height="12" fill="${colorFor(v)}"/><text class="ax" x="${W-230+i*40}" y="52" text-anchor="middle">${sg(v,0)}%</text>`));
