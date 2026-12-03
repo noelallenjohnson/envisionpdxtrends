@@ -1,12 +1,12 @@
 {
- "asof": "November 25, 2026",
- "projects": 17173,
- "gross_units_set_up": 114828,
- "net_units_set_up": 110206,
- "gross_units_issued": 105301,
- "net_units_issued": 100932,
+ "asof": "December 1, 2026",
+ "projects": 17174,
+ "gross_units_set_up": 114832,
+ "net_units_set_up": 110210,
+ "gross_units_issued": 105296,
+ "net_units_issued": 100927,
  "subsidy": {
-  "Not applicable (1-4 units)": 14726,
+  "Not applicable (1-4 units)": 14727,
   "Market rate": 2154,
   "Subsidized": 293
  }
