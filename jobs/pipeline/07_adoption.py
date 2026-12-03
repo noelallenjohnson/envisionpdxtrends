@@ -70,6 +70,32 @@ z=sd.dropna(subset=['US']); w=z['US_w'].values; X=z.adopt.values; Y=z['US'].valu
 mx=np.average(X,weights=w); my=np.average(Y,weights=w); sxx=np.average((X-mx)**2,weights=w); b=np.average((X-mx)*(Y-my),weights=w)/sxx
 resid=Y-(my+b*(X-mx)); n=len(z); se=float(np.sqrt(np.average(resid**2,weights=w)*n/(n-2)/(sxx*n)))
 bt['scen']=dict(b=f(b,4),se=f(se,4),n=int(n),now=bt['us_now'][-1]['v'])
+# each sector's own record: over the months the survey covers, how its job growth (relative to all private jobs) moved as its own adoption rose
+_x=sec[(sec['Question ID']==7)&(sec.Answer=='Yes')]; _cols=[c for c in sec.columns if str(c).isdigit() and str(c) in dmap]
+_tot=ces['CEU0500000001']; _ty=(_tot/_tot.shift(12)-1)*100; own={}
+for _,r in _x.iterrows():
+    s_=str(r.Sector)
+    if s_ not in CAND: continue
+    e=cser('US',s_)
+    if e is None: continue
+    a_=pd.Series({dmap[str(c)]:pct(r[c]) for c in _cols}).dropna().sort_index()
+    if len(a_)<8: continue
+    am=a_.groupby(a_.index.to_period('M')).mean(); am.index=am.index.to_timestamp()
+    y=((e/e.shift(12)-1)*100-_ty).reindex(am.index).dropna(); am=am.reindex(y.index); n=len(y)
+    if n<8: continue
+    X=am.values-am.mean(); sxx=(X**2).sum()
+    if sxx<=0: continue
+    b_=(X*(y.values-y.mean())).sum()/sxx; res=y.values-y.mean()-b_*X
+    own[s_]=dict(b=float(b_),se=float(np.sqrt((res**2).sum()/(n-2)/sxx)*np.sqrt(3)),n=int(n))   # error widened for month-to-month persistence
+if own:
+    _b=np.array([v['b'] for v in own.values()]); _se=np.array([v['se'] for v in own.values()]); _w=1/_se**2
+    pool=float((_w*_b).sum()/_w.sum()); tau2=max(1e-6,float(((_b-pool)**2).mean()-(_se**2).mean()))
+    for k_,v in own.items():       # thin records are pulled toward the all-sector average
+        v['bs']=(tau2*v['b']+v['se']**2*pool)/(tau2+v['se']**2); v['ses']=float(np.sqrt(1/(1/v['se']**2+1/tau2)))
+    for row in bt['sectors']:
+        o=own.get(row['s'])
+        if o: row['b']=f(o['bs'],4); row['bse']=f(o['ses'],4); row['bn']=o['n']
+    bt['scen']['pool_time']=f(pool,4); bt['scen']['months']=int(max(v['n'] for v in own.values()))
 out['btos']=bt
 out['map']=json.load(open('map.json')) if os.path.exists('map.json') else None
 # typical jobs for each industry shown (most common occupations among its workers)

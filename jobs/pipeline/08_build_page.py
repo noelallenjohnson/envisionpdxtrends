@@ -83,8 +83,9 @@ HTML = r"""<!DOCTYPE html>
 <div class="ctrl"><button class="tbtn" data-t="t1">Show table</button></div><div class="tw" id="t1" hidden></div></figure>
 <figure id="mapfig" hidden><figcaption>Jobs in AI-exposed industries relative to all other jobs, by county, since November 2022</figcaption>
 <div class="mapctl"><button class="tbtn" id="play">Play</button><input type="range" id="mapt" min="0" max="1" step="0.01" value="1" aria-label="Month"><b id="mapd"></b></div>
+<div class="mapctl"><span>Turn the map:</span><input type="range" id="mapr" min="-180" max="180" step="1" value="-7" aria-label="Turn the map" style="max-width:420px"><button class="tbtn" id="mapn">View from the north</button><button class="tbtn" id="maps">View from the south</button></div>
 <div id="mapbox"></div>
-<p class="cap">Every county starts as a slab of the same height in November 2022. A county rises and turns teal as its AI-exposed jobs pull ahead of its other jobs, and sinks and turns purple as they fall behind. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
+<p class="cap">Every county starts as a slab level with the black rim in November 2022. A county rises above the rim and turns teal as its AI-exposed jobs pull ahead of its other jobs, and sinks below it and turns purple as they fall behind. Turn the map to bring any county to the front. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
 </section>
 
 <section id="kinds"><h1><span class="theme">Visualization Theme 2: Kinds of Work</span>Which AI-exposed industries are changing most</h1>
@@ -102,13 +103,13 @@ HTML = r"""<!DOCTYPE html>
 <section id="adoption"><h1><span class="theme">Visualization Theme 3: Adoption</span>If more businesses adopt AI, what does the pattern so far imply here?</h1>
 <p class="lede">Circles: sectors, by size. Across, X-axis ranking by AI adoption. Vertical: Y-axis ranking by job growth/decline.</p>
 <div class="scen"><h3 style="margin-top:0">What if adoption keeps rising? Move the slider and watch the circles.</h3>
-<div class="mapctl"><span>Share of U.S. businesses using AI:</span><b id="scv"></b><input type="range" id="scs" min="25" max="70" step="1" value="25" aria-label="Assumed share of businesses using AI"></div>
+<div class="mapctl"><span>Share of U.S. businesses using AI:</span><b id="scv"></b><input type="range" id="scs" min="25" max="50" step="1" value="25" aria-label="Assumed share of businesses using AI"></div>
 <p id="sctxt" style="margin:8px 0 0"></p></div>
 <figure><figcaption>AI adoption by sector and that sector's job growth, <span class="an"></span></figcaption>
 <div class="legend"><span><i style="background:var(--s75);opacity:.5;border-radius:50%"></i>Sector under the assumption</span><span><i style="background:none;border:1.5px dashed var(--ink2);border-radius:50%"></i>Where it is today</span><span><i class="line" style="background:#111;width:2px;height:14px;vertical-align:-3px"></i>Range the evidence allows</span></div>
 <div class="chart" id="c7"></div>
 <p class="cap" id="sectxt"></p>
-<p class="cap">The movement is an illustration, not a forecast. It applies the relationship seen across sectors nationally today to this county's mix of sectors. That relationship is weak, and it is a correlation: it does not show that adoption causes the job change. Where a vertical line crosses a circle's starting height, the direction itself is uncertain.</p>
+<p class="cap">The movement is an illustration, not a forecast. Each sector follows its own national record: over the months the survey has asked, how that sector's job growth moved, relative to all jobs, as its own adoption rose. That record is about a year long, it is a correlation, and other forces moved these sectors over the same months, so it does not show that adoption causes the change. Sectors with a thin record are pulled toward the average. Where a vertical line crosses a circle's starting height, the direction itself is uncertain. The slider stops at double today's adoption because the record cannot support going further.</p>
 <div class="ctrl"><button class="tbtn" data-t="t7">Show table</button></div><div class="tw" id="t7" hidden></div></figure>
 </section>
 
@@ -275,24 +276,37 @@ function hero(){const k=A0(),a=D.areas[k],multi=SEL.length>1;
 const M=D.map;let mapT=1,playing=null;
 function mix(a,b,t){return '#'+[0,1,2].map(i=>Math.round(parseInt(a.substr(1+i*2,2),16)*(1-t)+parseInt(b.substr(1+i*2,2),16)*t).toString(16).padStart(2,'0')).join('')}
 function colorFor(v){const t=Math.max(-1,Math.min(1,v/20));return t<0?mix('#DCD3E6','#500082',-t):mix('#DCD3E6','#00909A',t)}
+let mapTh=-0.12;
 function drawMap(){if(!M)return;const n=M.dates.length-1,f=mapT*n,i0=Math.floor(f),i1=Math.min(n,i0+1),w=f-i0;
-  const W=1040,H=640,S=124,th=-0.12,sq=0.84,ox=150,oy=585,H0=30,k=1.7;
-  const pr=(x,y,h)=>[ox+S*(x*Math.cos(th)-y*Math.sin(th)),oy-S*(x*Math.sin(th)+y*Math.cos(th))*sq-h];
+  const W=1040,H=660,th=mapTh,sq=0.62,H0=44,k=2.6,ct=Math.cos(th),st=Math.sin(th);
+  const rot=(x,y)=>[x*ct-y*st,(x*st+y*ct)*sq];
+  let xs=[],ys=[],gx=[],gy=[];Object.values(M.geo).forEach(pts=>pts.forEach(p=>{const r=rot(p[0],p[1]);xs.push(r[0]);ys.push(r[1]);gx.push(p[0]);gy.push(p[1])}));
+  const pad=0.18,bx0=Math.min(...gx)-pad,bx1=Math.max(...gx)+pad,by0=Math.min(...gy)-pad,by1=Math.max(...gy)+pad;
+  [[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]].forEach(c=>{const r=rot(c[0],c[1]);xs.push(r[0]);ys.push(r[1])});
+  const S=Math.min((W-80)/(Math.max(...xs)-Math.min(...xs)),(H-150)/(Math.max(...ys)-Math.min(...ys))),ox=(W-S*(Math.max(...xs)+Math.min(...xs)))/2,oy=H-34+S*Math.min(...ys);
+  const pr=(x,y,h)=>{const r=rot(x,y);return [ox+S*r[0],oy-S*r[1]-h]};
   const items=Object.keys(M.geo).map(fp=>{const c=M.counties[fp]||{},pts=M.geo[fp],cx=avg(pts.map(p=>p[0])),cy=avg(pts.map(p=>p[1]));
-    let v=null;if(c.ok)v=c.v[i0]*(1-w)+c.v[i1]*w;return {fp,c,pts,cx,cy,v,depth:cx*Math.sin(th)+cy*Math.cos(th)}}).sort((a,b)=>b.depth-a.depth);
+    let v=null;if(c.ok)v=c.v[i0]*(1-w)+c.v[i1]*w;return {fp,c,pts,cx,cy,v,depth:cx*st+cy*ct}}).sort((a,b)=>b.depth-a.depth);
   const g=svg(W,H);
-  items.forEach(it=>{const vv=it.v==null?0:Math.max(-22,Math.min(45,it.v)),h=H0+vv*k,top=it.v==null?'#E6E6E6':colorFor(it.v),wall=it.v==null?'#CFCFCF':mix(top,'#000000',.28),sel=it.c.key&&SEL.includes(it.c.key);
+  // frame: floor, and a rim at the height every county started from
+  const C=[[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]],dep=c=>c[0]*st+c[1]*ct,far=C.map(dep),mx=Math.max(...far);
+  g.add(`<polygon points="${C.map(c=>pr(c[0],c[1],0)).join(' ')}" fill="#F6F4F8" stroke="#B9B2C2" stroke-width="1"/>`);
+  const edges=[0,1,2,3].map(i=>[C[i],C[(i+1)%4]]),isBack=e=>(dep(e[0])+dep(e[1]))/2>(Math.max(...far)+Math.min(...far))/2;
+  const rim=e=>`<line x1="${pr(e[0][0],e[0][1],H0)[0]}" y1="${pr(e[0][0],e[0][1],H0)[1]}" x2="${pr(e[1][0],e[1][1],H0)[0]}" y2="${pr(e[1][0],e[1][1],H0)[1]}" stroke="#111" stroke-width="1.6"/>`;
+  const post=c=>`<line x1="${pr(c[0],c[1],0)[0]}" y1="${pr(c[0],c[1],0)[1]}" x2="${pr(c[0],c[1],H0)[0]}" y2="${pr(c[0],c[1],H0)[1]}" stroke="#111" stroke-width="1.2"/>`;
+  edges.filter(isBack).forEach(e=>g.add(rim(e)));C.filter(c=>dep(c)>=(mx+Math.min(...far))/2).forEach(c=>g.add(post(c)));
+  items.forEach(it=>{const vv=it.v==null?0:Math.max(-16,Math.min(40,it.v)),h=H0+vv*k,top=it.v==null?'#E6E6E6':colorFor(it.v),wall=it.v==null?'#CFCFCF':mix(top,'#000000',.28),sel=it.c.key&&SEL.includes(it.c.key);
     const tip=`${it.c.name||''}: ${it.v==null?'too few AI-exposed jobs in public records to show':sg(it.v,1)+'% relative to other jobs since Nov 2022'}`;
     let s=`<g><title>${tip}</title>`;const P_=it.pts;
     for(let i=0;i<P_.length;i++){const a=P_[i],b=P_[(i+1)%P_.length],a0=pr(a[0],a[1],0),b0=pr(b[0],b[1],0),a1=pr(a[0],a[1],h),b1=pr(b[0],b[1],h);
-      if(b0[0]<a0[0])continue;   /* only walls that face the viewer */
+      if(b0[0]<a0[0])continue;
       s+=`<polygon points="${a0} ${b0} ${b1} ${a1}" fill="${wall}" stroke="${wall}" stroke-width=".5"/>`}
     s+=`<polygon points="${P_.map(p=>pr(p[0],p[1],h)).join(' ')}" fill="${top}" stroke="${sel?'#111':'#fff'}" stroke-width="${sel?2.2:.8}"/>`;
-    if(it.c.key){const c=pr(it.cx,it.cy,h);s+=`<text x="${c[0]}" y="${c[1]+4}" text-anchor="middle" style="font:600 11px var(--body);fill:${Math.abs(it.v||0)>9?'#fff':'#111'};pointer-events:none">${(it.c.name||'').replace(' County','').replace(', WA','')}</text>`}
+    if(it.c.key){const c=pr(it.cx,it.cy,h),nm=(it.c.name||'').replace(' County','').replace(', WA','');s+=`<text x="${c[0]}" y="${c[1]+4}" text-anchor="middle" style="font:600 11px var(--body);fill:${it.v!=null&&Math.abs(it.v)>9?'#fff':'#111'};paint-order:stroke;stroke:${it.v!=null&&Math.abs(it.v)>9?'rgba(0,0,0,.35)':'rgba(255,255,255,.7)'};stroke-width:2.5px;pointer-events:none">${nm}</text>`}
     g.add(s+'</g>')});
-  // legend
+  edges.filter(e=>!isBack(e)).forEach(e=>g.add(rim(e)));C.filter(c=>dep(c)<(mx+Math.min(...far))/2).forEach(c=>g.add(post(c)));
   [-20,-10,0,10,20].forEach((v,i)=>g.add(`<rect x="${W-250+i*40}" y="24" width="40" height="12" fill="${colorFor(v)}"/><text class="ax" x="${W-230+i*40}" y="52" text-anchor="middle">${sg(v,0)}%</text>`));
-  g.add(`<text class="ax" x="${W-250}" y="16">AI-exposed jobs relative to other jobs</text>`);
+  g.add(`<text class="ax" x="${W-250}" y="16">AI-exposed jobs relative to other jobs</text><line x1="24" x2="54" y1="30" y2="30" stroke="#111" stroke-width="1.6"/><text class="ax" x="60" y="34">Starting height, November 2022</text>`);
   $('#mapbox').innerHTML=g.end();
   const d=M.dates[Math.round(f)];$('#mapd').textContent=ml(d)+(Math.round(f)>=M.measured?' (est.)':'')}
 function playMap(){if(playing){cancelAnimationFrame(playing);playing=null;$('#play').textContent='Play';return}
@@ -333,7 +347,7 @@ const shortS=n=>n.replace('Professional, scientific and technical services','Pro
 function sectors(){const k=A0(),b=D.btos,all=b.sectors.filter(s=>s[k]!=null&&s[k+'_w']>0),tw=all.reduce((s,p)=>s+p[k+'_w'],0);return {k,all,tw,pts:all.filter(p=>p[k+'_w']/tw>=0.008)}}
 function c7(){const {k,all,pts,tw}=sectors(),b=D.btos,sc=b.scen,now=sc.now,z=1.2816,W=1040,H=460,L=56,R=30,T=16,B=44;$('#scv').textContent=SC+'%';
   if(!pts.length){$('#c7').innerHTML='';$('#sectxt').textContent='';return}
-  const mv=(p,S_)=>{const x1=Math.min(95,p.adopt*S_/now),d=x1-p.adopt;return {x1,d,y1:p[k]+sc.b*d,lo:p[k]+(sc.b-z*sc.se)*d,hi:p[k]+(sc.b+z*sc.se)*d}};
+  const mv=(p,S_)=>{const x1=Math.min(95,p.adopt*S_/now),d=x1-p.adopt,b_=p.b==null?sc.b:p.b,e_=p.bse==null?sc.se:p.bse;return {x1,d,eff:b_*d,err:z*e_*d,y1:p[k]+b_*d,lo:p[k]+(b_-z*e_)*d,hi:p[k]+(b_+z*e_)*d}};
   const smax=+$('#scs').max,ext=pts.flatMap(p=>{const m=mv(p,smax);return [p[k],m.lo,m.hi]}),tx=nice(10,100,9),ty=nice(Math.min(...ext,-1)-.3,Math.max(...ext,1)+.3,7);
   const X=v=>L+(v-tx[0])/(tx[tx.length-1]-tx[0])*(W-L-R),Y=v=>T+(ty[ty.length-1]-v)/(ty[ty.length-1]-ty[0])*(H-T-B),wm=Math.max(...pts.map(p=>p[k+'_w'])),moved=SC>Math.round(now);
   const g=svg(W,H);ty.forEach(v=>g.add(`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L-8}" y="${Y(v)+4}" text-anchor="end">${sg(v,0)}%</text>`));
@@ -353,8 +367,9 @@ function c7(){const {k,all,pts,tw}=sectors(),b=D.btos,sc=b.scen,now=sc.now,z=1.2
   table('t7',['Sector','Businesses using AI today','Job growth today, '+SHORT[k]].concat(moved?['Assumed adoption','Implied job growth','Range']:[]),all.slice().sort((a,b)=>b.adopt-a.adopt).map(p=>{const m=mv(p,SC);return [p.n,fx(p.adopt,1)+'%',sg(p[k],1)+'%'].concat(moved?[fx(m.x1,0)+'%',sg(m.y1,1)+'%',sg(m.lo,1)+' to '+sg(m.hi,1)]:[])}));
   const c=b.corr[k],str=Math.abs(c.r)<.2?'almost no relationship':Math.abs(c.r)<.45?'a weak relationship':'a clear relationship';
   $('#sectxt').innerHTML=`Job growth is over the prior twelve months, ${IN[k]}. Today there is ${str} between a sector's AI adoption and its job growth here (correlation ${sg(c.r,2)}, where 0 is none and −1 is a perfect inverse).`;
-  const tot=f=>all.reduce((s,p)=>{const d=Math.min(95,p.adopt*SC/now)-p.adopt;return s+p[k+'_w']/tw*f*d},0),cc=tot(sc.b),lo=tot(sc.b-z*sc.se),hi=tot(sc.b+z*sc.se);
-  $('#sctxt').innerHTML=!moved?`This is where adoption stands today: ${fx(now,0)}% of U.S. businesses report using AI. Move the slider to the right to assume more businesses adopt it.`:`If <b>${SC}%</b> of U.S. businesses used AI, up from ${fx(now,0)}% today and with every sector rising in proportion, each circle moves right. The pattern across sectors so far would then imply a change in annual job growth in ${IN[k]} of about <b>${sg(cc,1)} percentage points</b>, with a plausible range of ${sg(lo,1)} to ${sg(hi,1)}. ${lo<0&&hi>0?'The range includes zero: on today’s evidence, more adoption cannot be said to lower or raise local job growth.':''}`}
+  let cc=0,v2=0;all.forEach(p=>{const m=mv(p,SC),w=p[k+'_w']/tw;cc+=w*m.eff;v2+=(w*m.err)**2});const lo=cc-Math.sqrt(v2),hi=cc+Math.sqrt(v2);
+  const mvd=ord.map(p=>({n:shortS(p.n),e:mv(p,SC).eff})).sort((a,b)=>a.e-b.e),dn=mvd.filter(x=>x.e<-0.05).slice(0,3).map(x=>x.n.toLowerCase()),up=mvd.filter(x=>x.e>0.05).reverse().slice(0,3).map(x=>x.n.toLowerCase());
+  $('#sctxt').innerHTML=!moved?`This is where adoption stands today: ${fx(now,0)}% of U.S. businesses report using AI. Move the slider to the right to assume more businesses adopt it.`:`If <b>${SC}%</b> of U.S. businesses used AI, up from ${fx(now,0)}% today and with every sector rising in proportion, each circle moves right and follows its own record of the past ${sc.months||12} months. ${dn.length?`Sectors whose job growth fell as their adoption rose keep falling: ${dn.join(', ')}.`:''} ${up.length?`Sectors whose job growth rose keep rising: ${up.join(', ')}.`:''} Added up across ${IN[k]}'s mix, that implies a change in annual job growth of about <b>${sg(cc,1)} percentage points</b>, with a plausible range of ${sg(lo,1)} to ${sg(hi,1)}. ${lo<0&&hi>0?'The range includes zero: on today’s evidence, more adoption cannot be said to lower or raise local job growth overall.':''}`}
 function texts(){const k=A0(),a=D.areas[k];$$('.an').forEach(e=>e.textContent=SHORT[k]);$$('.ql').forEach(e=>e.textContent=mll(QL));$$('.cl').forEach(e=>e.textContent=mll(CL));$$('.bl').forEach(e=>e.textContent=D.btos.latest);$$('.gen').forEach(e=>e.textContent=D.meta.generated);
   const aq=(D.age.OR||D.age.MULT||{}).y;$$('.aq').forEach(e=>e.textContent=aq?'the '+qll(aq.q[aq.q.length-1]):'');
   const gp=avg(a.gap.filter(p=>mi(p.d)<=QI).slice(-6).map(p=>p.v)),im=a.implied.length?avg(a.implied.slice(-6).map(p=>p.v)):null;
@@ -368,12 +383,13 @@ function draw(){const flat=VIEW==='flat';$('#flatfig').hidden=!flat;$('#mapfig')
 $('#geo').innerHTML=D.meta.groups.concat([['Reference',['OR','US']]]).map(g=>`<div class="row"><b>${g[0]}</b><span class="seg" role="group" aria-label="${g[0]}">${g[1].map(k=>`<button data-a="${k}">${LBL(k)}</button>`).join('')}</span></div>`).join('');
 $('#geo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.a,i=SEL.indexOf(k);if(i<0)SEL.push(k);else if(SEL.length>1)SEL.splice(i,1);draw()});
 [['#age',v=>AGE=v],['#view',v=>VIEW=v],['#kview',v=>KV=v]].forEach(([id,set])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);$$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}));
-$('#mapt').addEventListener('input',e=>{mapT=+e.target.value;drawMap()});$('#play').addEventListener('click',playMap);
+$('#mapt').addEventListener('input',e=>{mapT=+e.target.value;drawMap()});$('#mapr').addEventListener('input',e=>{mapTh=+e.target.value*Math.PI/180;drawMap()});
+$('#mapn').addEventListener('click',()=>{mapTh=Math.PI*172/180;$('#mapr').value=172;drawMap()});$('#maps').addEventListener('click',()=>{mapTh=-0.12;$('#mapr').value=-7;drawMap()});$('#play').addEventListener('click',playMap);
 $('#scs').addEventListener('input',e=>{SC=+e.target.value;c7()});
 document.addEventListener('click',e=>{const b=e.target.closest('.tbtn[data-t]');if(!b)return;const t=document.getElementById(b.dataset.t);t.hidden=!t.hidden;b.textContent=t.hidden?'Show table':'Hide table'});
 if(location.hash==='#method'||location.hash==='#more'){const d=document.querySelector(location.hash);if(d)d.open=true}
 $$('nav a').forEach(a=>a.addEventListener('click',()=>{const d=document.querySelector(a.getAttribute('href'));if(d&&d.tagName==='DETAILS')d.open=true}));
-$('#scs').min=Math.round(D.btos.scen.now);SC=Math.round(D.btos.scen.now);$('#scs').value=SC;draw();
+$('#scs').min=Math.round(D.btos.scen.now);$('#scs').max=Math.round(D.btos.scen.now*2);SC=Math.round(D.btos.scen.now);$('#scs').value=SC;draw();
 </script></body></html>"""
 
 html = HTML.replace('__CSS__', CSS + EXTRA_CSS).replace('__DATA__', json.dumps(D, separators=(',', ':'))).replace('__HOUSING__', housing_url)
