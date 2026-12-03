@@ -108,9 +108,9 @@ h1.find{max-width:40ch;font-size:clamp(26px,3.4vw,38px)}
 <div class="ctrl"><button class="tbtn" data-t="t1">Show table</button></div><div class="tw" id="t1" hidden></div></figure>
 <figure id="mapfig" hidden><figcaption>Jobs in AI-exposed industries relative to all other jobs, by county, since November 2022</figcaption>
 <div class="mapctl"><button class="tbtn" id="play">Play</button><input type="range" id="mapt" min="0" max="1" step="0.01" value="1" aria-label="Month"><b id="mapd"></b></div>
-<div class="mapctl"><span>Turn the map:</span><input type="range" id="mapr" min="-180" max="180" step="1" value="-7" aria-label="Turn the map" style="max-width:420px"><button class="tbtn" id="mapn">View from the north</button><button class="tbtn" id="maps">View from the south</button></div>
+<div class="mapctl"><span>Tilt the map:</span><span class="note" style="margin:0">low, from the side</span><input type="range" id="mapr" min="22" max="100" step="1" value="55" aria-label="Tilt the map" style="max-width:420px"><span class="note" style="margin:0">flat, from above</span></div>
 <div id="mapbox"></div>
-<p class="cap">Every county starts as a slab level with the black rim in November 2022. A county rises above the rim and turns teal as its AI-exposed jobs pull ahead of its other jobs, and sinks below it and turns purple as they fall behind. Turn the map to bring any county to the front. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
+<p class="cap">Every county starts as a slab level with the black rim in November 2022. A county rises above the rim and turns teal as its AI-exposed jobs pull ahead of its other jobs, and sinks below it and turns purple as they fall behind. North is up. Tilt the map lower to see the heights from the side, or flatter to read it as an ordinary map coloured by the same measure. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
 </section>
 
 <section id="kinds"><h1><span class="theme">Visualization Theme 2: Kinds of Work</span>Which AI-exposed industries are changing most</h1>
@@ -301,14 +301,14 @@ function hero(){const k=A0(),a=D.areas[k],multi=SEL.length>1;
 const M=D.map;let mapT=1,playing=null;
 function mix(a,b,t){return '#'+[0,1,2].map(i=>Math.round(parseInt(a.substr(1+i*2,2),16)*(1-t)+parseInt(b.substr(1+i*2,2),16)*t).toString(16).padStart(2,'0')).join('')}
 function colorFor(v){const t=Math.max(-1,Math.min(1,v/20));return t<0?mix('#DCD3E6','#500082',-t):mix('#DCD3E6','#00909A',t)}
-let mapTh=-0.12;
+let mapTh=0,mapSq=0.55;
 function drawMap(){if(!M)return;const n=M.dates.length-1,f=mapT*n,i0=Math.floor(f),i1=Math.min(n,i0+1),w=f-i0;
-  const W=1040,H=660,th=mapTh,sq=0.62,H0=44,k=2.6,ct=Math.cos(th),st=Math.sin(th);
+  const W=1040,H=660,th=mapTh,sq=mapSq,hv=Math.sqrt(Math.max(0,1-sq*sq))/0.835,H0=44*hv,k=2.6*hv,ct=Math.cos(th),st=Math.sin(th);
   const rot=(x,y)=>[x*ct-y*st,(x*st+y*ct)*sq];
   let xs=[],ys=[],gx=[],gy=[];Object.values(M.geo).forEach(pts=>pts.forEach(p=>{const r=rot(p[0],p[1]);xs.push(r[0]);ys.push(r[1]);gx.push(p[0]);gy.push(p[1])}));
   const pad=0.18,bx0=Math.min(...gx)-pad,bx1=Math.max(...gx)+pad,by0=Math.min(...gy)-pad,by1=Math.max(...gy)+pad;
   [[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]].forEach(c=>{const r=rot(c[0],c[1]);xs.push(r[0]);ys.push(r[1])});
-  const S=Math.min((W-80)/(Math.max(...xs)-Math.min(...xs)),(H-150)/(Math.max(...ys)-Math.min(...ys))),ox=(W-S*(Math.max(...xs)+Math.min(...xs)))/2,oy=H-34+S*Math.min(...ys);
+  const S=Math.min((W-80)/(Math.max(...xs)-Math.min(...xs)),(H-150)/(Math.max(...ys)-Math.min(...ys)),150),ox=(W-S*(Math.max(...xs)+Math.min(...xs)))/2,oy=H/2+48+S*(Math.max(...ys)+Math.min(...ys))/2;
   const pr=(x,y,h)=>{const r=rot(x,y);return [ox+S*r[0],oy-S*r[1]-h]};
   const items=Object.keys(M.geo).map(fp=>{const c=M.counties[fp]||{},pts=M.geo[fp],cx=avg(pts.map(p=>p[0])),cy=avg(pts.map(p=>p[1]));
     let v=null;if(c.ok)v=c.v[i0]*(1-w)+c.v[i1]*w;return {fp,c,pts,cx,cy,v,depth:cx*st+cy*ct}}).sort((a,b)=>b.depth-a.depth);
@@ -408,8 +408,7 @@ function draw(){const flat=VIEW==='flat';$('#flatfig').hidden=!flat;$('#mapfig')
 $('#geo').innerHTML=D.meta.groups.concat([['Reference',['OR','US']]]).map(g=>`<div class="row"><b>${g[0]}</b><span class="seg" role="group" aria-label="${g[0]}">${g[1].map(k=>`<button data-a="${k}">${LBL(k)}</button>`).join('')}</span></div>`).join('');
 $('#geo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.a,i=SEL.indexOf(k);if(i<0)SEL.push(k);else if(SEL.length>1)SEL.splice(i,1);draw()});
 [['#age',v=>AGE=v],['#view',v=>VIEW=v],['#kview',v=>KV=v]].forEach(([id,set])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);$$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}));
-$('#mapt').addEventListener('input',e=>{mapT=+e.target.value;drawMap()});$('#mapr').addEventListener('input',e=>{mapTh=+e.target.value*Math.PI/180;drawMap()});
-$('#mapn').addEventListener('click',()=>{mapTh=Math.PI*172/180;$('#mapr').value=172;drawMap()});$('#maps').addEventListener('click',()=>{mapTh=-0.12;$('#mapr').value=-7;drawMap()});$('#play').addEventListener('click',playMap);
+$('#mapt').addEventListener('input',e=>{mapT=+e.target.value;drawMap()});$('#mapr').addEventListener('input',e=>{mapSq=+e.target.value/100;drawMap()});$('#play').addEventListener('click',playMap);
 $('#scs').addEventListener('input',e=>{SC=+e.target.value;c7()});
 document.addEventListener('click',e=>{const b=e.target.closest('.tbtn[data-t]');if(!b)return;const t=document.getElementById(b.dataset.t);t.hidden=!t.hidden;b.textContent=t.hidden?'Show table':'Hide table'});
 if(location.hash==='#method'||location.hash==='#more'){const d=document.querySelector(location.hash);if(d)d.open=true}
