@@ -124,7 +124,11 @@ if os.path.exists('examples.pkl'):
             if not n or n.lower().startswith('other ') or 'all other' in n.lower() or 'miscellaneous' in n.lower(): continue
             n={'Bookkeeping, accounting, and auditing clerks':'Bookkeeping and accounting clerks','Lawyers, and judges, magistrates, and other judicial workers':'Lawyers'}.get(n,n)
             n=re.split(r',? except ',n)[0]
-            if len(n)>44: n=n.split(',')[0]
+            n=re.sub(r', (hand|general)$','',n)
+            if len(n)>44:
+                n=n.split(',')[0]
+                if len(n.split())==1: continue          # a one-word fragment of a long title says nothing
+            n={'Laborers and freight':'Freight and stock movers'}.get(n,n)
             n=n[0].lower()+n[1:]
             if n not in names: names.append(n)
             if len(names)==5: break

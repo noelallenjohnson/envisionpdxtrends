@@ -8,6 +8,7 @@ This folder lives on the `job-trends-preview` branch only. Nothing here is publi
 |---|---|
 | `jobs.html` | The page. One self-contained file, rebuilt each month. Do not edit by hand. |
 | `pipeline/08_build_page.py` | The page template. All of the page's wording lives here. |
+| `audit.html`, `pipeline/08b_build_audit.py` | The audit page for economists: methods, data sources, assumptions, diagnostics by place and known limitations. Rebuilt each month with the page. |
 | `pipeline/areas.py` | The list of counties shown. Add or remove a county here. |
 | `pipeline/01` to `07` | Download public data, classify industries by AI exposure, estimate current months, project, build the ages 22 to 24 view, and gather business AI adoption. |
 | `pipeline/06c_map.py`, `oregon_counties.json` | The statewide map layer and simplified county outlines (rebuilt only if counties change, with `tools_make_geometry.py`). |

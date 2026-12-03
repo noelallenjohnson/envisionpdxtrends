@@ -7,6 +7,7 @@ data_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'data
 css_path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', 'site_css.txt')
 out_path = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, '..', 'jobs.html')
 housing_url = sys.argv[4] if len(sys.argv) > 4 else '../index.html'
+audit_url = sys.argv[5] if len(sys.argv) > 5 else 'audit.html'
 D = json.load(open(data_path))
 # keep only what the page draws
 KEEP = ('name', 'group', 'coverage', 'idxH', 'idxR', 'projR', 'rel', 'proj', 'proj_model', 'shape', 'bt', 'now_rmse', 'now_n',
@@ -34,7 +35,8 @@ table.wide th:nth-child(3){text-align:left}
 details.more{border-top:1px solid var(--rule);margin-top:34px;padding-top:18px}
 details.more>summary{font:700 22px/1.2 var(--display);cursor:pointer;color:var(--ink);padding:6px 0}
 details.more>summary:hover{color:var(--purple)}
-#mapbox{border:1px solid var(--rule);background:#fff}
+#mapbox{border:1px solid var(--rule);background:#fff;overflow-x:auto}
+@media(max-width:700px){#mapbox svg{min-width:700px}}
 .mapctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0 4px}
 .mapctl input[type=range]{flex:1;min-width:220px;accent-color:var(--purple)}
 .mapctl b{font:700 20px var(--display);min-width:150px}
@@ -46,7 +48,9 @@ details.more>summary:hover{color:var(--purple)}
 .scen{background:var(--wash);border-left:6px solid var(--gold);padding:16px 18px;margin:18px 0}
 .scen .mapctl b{min-width:70px}
 .picker .seg button{font-size:14px}
-h1.find{max-width:40ch;font-size:clamp(26px,3.4vw,38px)}
+
+.auditlink{display:inline-block;font:600 16px var(--body);color:#fff;background:var(--purple);padding:10px 18px;text-decoration:none;margin-top:4px}.auditlink:hover{background:var(--purple-deep)}
+h1.find{max-width:44ch;font-size:clamp(26px,3.4vw,38px)}
 """
 
 HTML = r"""<!DOCTYPE html>
@@ -58,16 +62,19 @@ HTML = r"""<!DOCTYPE html>
 <body>
 <header class="top"><div class="bar">
 <div class="forces"><span class="lbl">Structural Forces:</span><span class="seg" role="group" aria-label="Visualization theme"><a href="__HOUSING__">Housing Trends</a><a href="#top" aria-current="page">Job Trends</a></span></div>
-<nav aria-label="Sections"><a href="#shift">Comparative Impacts</a><a href="#kinds">Kinds of Work</a><a href="#adoption">Adoption</a><a href="#more">More Detail</a><a href="#method">Method</a><a href="#about">About</a></nav>
+<nav aria-label="Sections"><a href="#shift">Comparative Impacts</a><a href="#kinds">Kinds of Work</a><a href="#adoption">Adoption</a><a href="#more">More Detail</a><a href="#method">Method</a><a href="__AUDIT__">Audit</a><a href="#about">About</a></nav>
 </div></header>
 <main id="top">
 <div class="hero"><div class="eyebrow">Job trends in Portland-area and Oregon counties &middot; 2022 to 2028</div>
 <p class="welcome">This is an attempt to reflect local job trends in the age of today's AI-driven economy through the lens of the published methods being developed by Stanford, Yale, and Goldman Sachs. It is a mirror, updated each month, so that the electorate and the elected can ponder what they see and decide if they like it or want to opt for change.</p>
+<p class="welcome" style="margin-top:10px">It does not claim these models are right. They are respected and influential, and each offers a view of which kinds of work AI reaches first. This page shows what our local job records look like if they are correct.</p>
+<p><a class="auditlink" href="__AUDIT__">Audit the methods, data and assumptions &rarr;</a></p>
 </div>
 
 <section id="shift" style="border-top:0;margin-top:0;padding-top:0">
 <h1 class="find"><span class="theme">Visualization Theme 1: Comparative Impacts</span><span id="find"></span></h1>
 <p class="lede" id="lede1"></p>
+<p class="cap" style="margin-bottom:10px">"AI-exposed" is the models' label for the fifth of industries whose work they rate as most open to AI, such as software, consulting, banking, insurance, legal and accounting services. It is a classification, not a finding that AI changed these jobs. <a href="__AUDIT__">How it is assigned</a>.</p>
 <div class="picker">
  <div id="geo"></div>
  <div class="row"><b>Workers</b><span class="seg" id="age" role="group" aria-label="Workers"><button data-v="all" aria-pressed="true">All ages</button><button data-v="young" aria-pressed="false">Ages 22 to 24</button></span>
@@ -85,10 +92,10 @@ HTML = r"""<!DOCTYPE html>
 <div class="mapctl"><button class="tbtn" id="play">Play</button><input type="range" id="mapt" min="0" max="1" step="0.01" value="1" aria-label="Month"><b id="mapd"></b></div>
 <div class="mapctl"><span>Height:</span><span class="note" style="margin:0">subtle</span><input type="range" id="mapr" min="20" max="110" step="1" value="55" aria-label="Height of towers and depth of holes" style="max-width:420px"><span class="note" style="margin:0">exaggerated</span></div>
 <div id="mapbox"></div>
-<p class="cap">This is an illustration, not a map to scale: counties keep their shapes and rough positions, but small ones are drawn larger and large ones smaller, and the ten selected counties are drawn largest. The view is straight down, with north up, and every county starts flat at ground level in November 2022. A county becomes a teal tower rising toward you as its AI-exposed jobs pull ahead of its other jobs, and a purple hole sinking away as they fall behind. As from a plane over the middle of the state, towers lean outward and you see the far wall inside each hole. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure.</p></figure>
+<p class="cap">This is an illustration, not a map to scale: counties keep their shapes and rough positions, but small ones are drawn larger and large ones smaller, and the ten selected counties are drawn largest. The view is straight down, with north up, and every county starts flat at ground level in November 2022. A county becomes a teal tower rising toward you as its AI-exposed jobs pull ahead of its other jobs, and a purple hole sinking away as they fall behind. As from a plane over the middle of the state, towers lean outward and you see the far wall inside each hole. Grey counties have too few AI-exposed jobs in public records to show. All workers; measured through <span class="ql"></span>, with a current estimate for the ten selected counties through <span class="cl"></span>. Hover a county for its figure. On a phone, swipe the map sideways.</p></figure>
 </section>
 
-<section id="kinds"><h1><span class="theme">Visualization Theme 2: Kinds of Work</span>Which AI-exposed industries are changing most</h1>
+<section id="kinds"><h1><span class="theme">Visualization Theme 2: Kinds of Work</span>Which of the industries the models rate as AI-exposed are changing most</h1>
 <div class="picker" style="margin-top:0"><div class="row"><b>Show</b><span class="seg" id="kview" role="group" aria-label="Kinds of work view"><button data-v="bars" aria-pressed="true">Change to date</button><button data-v="time" aria-pressed="false">Over time</button></span></div></div>
 <figure id="barsfig"><figcaption>Change in jobs since November 2022, <span class="an"></span> compared with the same industry nationally</figcaption>
 <div class="legend"><span><i style="background:var(--s75)"></i><span class="an"></span></span><span><i style="background:#999"></i>United States</span></div>
@@ -133,7 +140,8 @@ HTML = r"""<!DOCTYPE html>
 
 <details class="more" id="method"><summary>What this mirror shows, and what it cannot</summary>
 <p><strong>It shows jobs, not residents, by county.</strong> Every figure counts private-sector jobs located in a county, from the quarterly payroll records employers file with the state (Bureau of Labor Statistics, Quarterly Census of Employment and Wages). These records are published by county, not by city, so Portland is seen through Multnomah County. Government jobs are not yet included.</p>
-<p><strong>It cannot show cause.</strong> AI-exposed jobs falling behind is what the three research teams look for, but the same pattern can come from interest rates, from employers unwinding pandemic-era hiring, from head offices moving, or from local conditions. In most places shown here the gap was already open in 2023, within months of ChatGPT's release, so AI cannot be assumed to be the whole explanation. The page reports the pattern and leaves the cause open.</p>
+<p><strong>It does not test the models, and it cannot show cause.</strong> The page takes the three groups' published approaches as given and asks what local records look like through them. AI-exposed jobs falling behind is what the three research teams look for, but the same pattern can come from interest rates, from employers unwinding pandemic-era hiring, from head offices moving, or from local conditions. In most places shown here the gap was already open in 2023, within months of ChatGPT's release, so AI cannot be assumed to be the whole explanation. The page reports the pattern and leaves the cause open.</p>
+<p><strong>Records can move for clerical reasons.</strong> Each employer is assigned one industry and one county in these records. When an employer is recoded, or changes how it reports its sites, thousands of jobs can appear to move in a single month. A step in Multnomah County in January 2024 looks like this and has not been explained. The projection has not yet been scored against new records; that begins when the next quarter is published, around March 2027.</p>
 <p><strong>AI can add jobs as well as remove them.</strong> Data centers are counted in the information sector, which scores as AI-exposed. In a county where data centers are being built and staffed, AI-exposed jobs can rise. Where only one or two employers operate in an industry, as with data centers in Crook County, their job counts are withheld from public records and do not appear here at all.</p>
 <p><strong>Rates and their direction.</strong> A level says where things stand. A rate says how fast they are moving. The direction column says whether that rate is itself rising or falling, which is the earliest sign of a trend compounding or fading. It compares the latest twelve months with the twelve before, so a single unusual year can move it.</p>
 <p><strong>Solid, dashed, shaded.</strong> Solid lines are measured and end in <span class="ql"></span>, because county records arrive about five months late. Dashed lines are a current estimate through <span class="cl"></span>: the monthly payroll survey for each sector, for the Portland metro or for Oregon, is applied to the county's mix of industries and adjusted by how far that calculation has missed in the past. The shaded range is a projection of the last three years' trend, 24 months ahead.</p>
@@ -148,6 +156,7 @@ HTML = r"""<!DOCTYPE html>
 </tbody></table></div>
 <p class="note">None of these organizations has studied these counties, reviewed this page, or endorsed it. The figures here are this project's application of their published methods to public records.</p>
 <p class="note">Sources: Bureau of Labor Statistics, Quarterly Census of Employment and Wages, private ownership, through <span class="ql"></span>, and Current Employment Statistics through <span class="cl"></span> (latest months preliminary). Census Bureau, Quarterly Workforce Indicators through <span class="aq"></span>; Business Trends and Outlook Survey through <span class="bl"></span>; Current Population Survey. County outlines from the U.S. Census Bureau via us-atlas. Page data compiled <span class="gen"></span>.</p>
+<p><a class="auditlink" href="__AUDIT__">Audit the methods, data and assumptions &rarr;</a></p>
 </details>
 
 <section id="about"><h2>About this jobs data visualization</h2>
@@ -232,7 +241,7 @@ function ratesTable(){const rows=SEL.map(k=>{const r=rates(k);if(!r)return `<tr>
 function headline(){const k=A0(),r=rates(k),who=AGE==='young'?'held by 22-to-24-year-olds ':'';
   if(!r){$('#find').textContent='No age detail is published for '+SHORT[k];$('#lede1').textContent='';return}
   const h=r.H,d=direction(h),verb=h.cagr<-0.3?'declined':h.cagr>0.3?'grown':'held steady';
-  $('#find').textContent=verb==='held steady'?`${IN[k]}: jobs ${who}in AI-exposed industries have held steady for ${fx(r.yrs,1)} years`:`${IN[k]}: jobs ${who}in AI-exposed industries have ${verb} at a rate of ${fx(Math.abs(h.cagr),1)}% per year over the past ${fx(r.yrs,1)} years`;
+  $('#find').textContent=verb==='held steady'?`Through the models' lens, ${IN[k]}: jobs ${who}in the industries rated most exposed to AI have held steady for ${fx(r.yrs,1)} years`:`Through the models' lens, ${IN[k]}: jobs ${who}in the industries rated most exposed to AI have ${verb} at a rate of ${fx(Math.abs(h.cagr),1)}% per year over the past ${fx(r.yrs,1)} years`;
   const dtxt={'Decline accelerating':'The decline is accelerating','Decline slowing':'The decline is slowing','Growth accelerating':'The growth is accelerating','Growth slowing':'The growth is slowing','Turned to decline':'Growth has turned to decline','Turned to growth':'Decline has turned to growth'}[d[0]]||'The rate has been steady';
   $('#lede1').innerHTML=`That is ${fx(Math.abs(h.tot),0)}% ${h.tot<0?'lower':'higher'} than ${AGE==='young'?'in 2022':'November 2022'}. ${dtxt}: ${sg(h.rec,1)}% in the latest twelve months against ${sg(h.pri,1)}% in the twelve months before. All other jobs changed ${sg(r.R.cagr,1)}% per year.${r.small?` This rests on about ${r.n.toLocaleString()} jobs, so treat it with caution.`:''}`}
 
@@ -406,7 +415,7 @@ $$('nav a').forEach(a=>a.addEventListener('click',()=>{const d=document.querySel
 $('#scs').min=Math.round(D.btos.scen.now);$('#scs').max=Math.round(D.btos.scen.now*2);SC=Math.round(D.btos.scen.now);$('#scs').value=SC;draw();
 </script></body></html>"""
 
-html = HTML.replace('__CSS__', CSS + EXTRA_CSS).replace('__DATA__', json.dumps(D, separators=(',', ':'))).replace('__HOUSING__', housing_url)
+html = HTML.replace('__CSS__', CSS + EXTRA_CSS).replace('__DATA__', json.dumps(D, separators=(',', ':'))).replace('__HOUSING__', housing_url).replace('__AUDIT__', audit_url)
 os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
 open(out_path, 'w').write(html)
 print('wrote', out_path, len(html))
