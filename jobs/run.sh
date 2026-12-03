@@ -5,6 +5,7 @@ python3 pipeline/01_download.py
 python3 pipeline/02_panel.py
 python3 pipeline/03_ces.py
 python3 pipeline/04_exposure.py
+python3 pipeline/04b_examples.py
 python3 pipeline/05_analyze.py
 python3 pipeline/06_estimates.py
 python3 pipeline/06b_age.py

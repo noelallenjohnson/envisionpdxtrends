@@ -1,6 +1,6 @@
 """Business AI adoption (Census BTOS) and the sector comparison; writes data/jobs_data.json."""
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from areas import KEYS,COUNTIES; os.chdir("data")
-import pandas as pd, numpy as np, json, pickle, warnings
+import pandas as pd, numpy as np, json, pickle, warnings, re
 warnings.filterwarnings('ignore')
 out=pickle.load(open('stage2.pkl','rb')); S=pickle.load(open('stage1.pkl','rb')); G=S['G']
 f=lambda x,n=2: None if (x is None or pd.isna(x)) else round(float(x),n)
@@ -72,6 +72,39 @@ resid=Y-(my+b*(X-mx)); n=len(z); se=float(np.sqrt(np.average(resid**2,weights=w)
 bt['scen']=dict(b=f(b,4),se=f(se,4),n=int(n),now=bt['us_now'][-1]['v'])
 out['btos']=bt
 out['map']=json.load(open('map.json')) if os.path.exists('map.json') else None
+# typical jobs for each industry shown (most common occupations among its workers)
+if os.path.exists('examples.pkl'):
+    EX=pickle.load(open('examples.pkl','rb')); _new3={'449':['442','443'],'455':['452'],'456':['446'],'457':['447'],'458':['448'],'459':['451','453'],'513':['511'],'516':['515']}
+    _new4={'5132':['5112'],'5131':['5111','51111'],'5162':['5191'],'5161':['515'],'5192':['5191'],'5178':['5179'],'5171':['5171','5173']}
+    def _inds(c):
+        P=EX['pref']
+        if c.endswith('RR'):
+            pre={'31':['31','32','33'],'44':['44','45'],'48':['48','49']}.get(c[:2],[c[:2]]); return [i for k,v in P.items() if k[:2] in pre for i in v]
+        if c.endswith('R'): c=c[:3]
+        for k in [c]+_new4.get(c,[]):
+            if k in P: return P[k]
+        m=[i for k,v in P.items() if k.startswith(c) for i in v]
+        if m: return m
+        for k in [c[:3]]+_new3.get(c[:3],[]):
+            if k in P: return P[k]
+        return [i for k,v in P.items() if k[:3]==c[:3] for i in v] or [i for k,v in P.items() if k[:2]==c[:2] for i in v]
+    def _ex(c):
+        ids=sorted(set(_inds(c)))
+        if not ids: return None
+        t=EX['tab'][EX['tab'].index.get_level_values(0).isin(ids)].groupby(level=1).sum().sort_values(ascending=False)
+        names=[]
+        for o in t.index:
+            n=EX['title'].get(o,'').strip()
+            if not n or n.lower().startswith('other ') or 'all other' in n.lower() or 'miscellaneous' in n.lower(): continue
+            n={'Bookkeeping, accounting, and auditing clerks':'Bookkeeping and accounting clerks','Lawyers, and judges, magistrates, and other judicial workers':'Lawyers'}.get(n,n)
+            n=re.split(r',? except ',n)[0]
+            if len(n)>44: n=n.split(',')[0]
+            n=n[0].lower()+n[1:]
+            if n not in names: names.append(n)
+            if len(names)==5: break
+        return ', '.join(names)
+    for a in out['areas'].values():
+        for r in a['inds']: r['ex']=_ex(r['c'])
 out['age']=json.load(open('age.json')) if os.path.exists('age.json') else {}
 from areas import COUNTIES as _C, GROUP as _G
 out['meta']['counties']=[c[0] for c in _C]; out['meta']['groups']=[[g,[c[0] for c in _C if c[3]==g]] for g in dict.fromkeys(c[3] for c in _C)]
