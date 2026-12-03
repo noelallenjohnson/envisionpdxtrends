@@ -1,8 +1,17 @@
-# Job Trends (preview, not yet live)
+# Job Trends
 
 Source for the Job Trends side of envisionpdxtrends.com: how the nature of employment is shifting in ten Portland-area and Oregon counties, with Oregon and the United States for reference, seen through the published methods of the Stanford Digital Economy Lab, the Yale Budget Lab and the Goldman Sachs AI Adoption Tracker.
 
-This folder lives on the `job-trends-preview` branch only. Nothing here is published to the website until it is merged into `gh-pages`.
+This folder lives on the `job-trends-preview` branch. The website (branch `gh-pages`) holds only the two built pages, at `jobs/index.html` and `jobs/audit.html`, first published 2 December 2026.
+
+## Publishing an approved month to the website
+
+Only after Noel has approved that month's preview. From this folder, with `data/` present, build the two live copies (their links differ from the copies kept here) and commit just those two files to `gh-pages`:
+
+    python3 pipeline/08_build_page.py data/jobs_data.json site_css.txt <gh-pages checkout>/jobs/index.html ../ audit.html
+    python3 pipeline/08b_build_audit.py data/jobs_data.json site_css.txt <gh-pages checkout>/jobs/audit.html ./
+
+Do not change anything else on `gh-pages`. The Housing Trends | Job Trends toggle on the housing page lives in `pipeline/build_site.py` on that branch.
 
 | Path | What it is |
 |---|---|
